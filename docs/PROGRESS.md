@@ -17,10 +17,7 @@ Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu
 - iOS dev build radi na simulatoru (iPhone 17 Pro): Profil, orb-plamen, rang, teme OK; Zdravlje uključeno. Lokalni `.env` s `EXPO_PUBLIC_FEATURE_AUTH=1` (sync smije biti uključen jer je 84 riješeno).
 - Još na uređaju: magic link, stvarni „Složi mi dan“, san iz Healtha. `expo install --check`: 14 Expo paketa ima noviji SDK 58 patch — zaseban PR.
 
-## 2026-11-20 · Sesija 15:43 — provjera stanja, nalaz za Android widget
-- #1: od zadnje objave (#79) nema novih komentara; nema P0/P1, bug issueja ni otvorenih PR-ova. Svi koraci bez Borne su gotovi (pokrivenost `src/core` 99,6 % linija).
-- Nalaz (pregled `expo-widgets` 58.0.29, Android dio): Glance widget nema zadanu radnju na dodir, a paket ne nudi „otvori app“ (samo gumbi s `target` koji se obrađuju u pozadini, bez pokretanja appa). **Dodir na Android widget „Ritam — Dan“ zato ne otvara Ritam.** iOS widget otvara app (zadano ponašanje WidgetKita). Popravak traži native kod (vlastiti `AppWidgetProvider` kroz `plugins/with-ritam-widgets.js` s `PendingIntent.getActivity`) koji se ovdje ne može buildati ni provjeriti — pitanje 95.
-
+- Sesija 15:43 (2026-11-20, nalaz za Android widget — pitanje 95) je u arhivi.
 - Sesija 12:43 (2026-11-20, Android widget u pozadini) je u arhivi.
 - Sesije 00:43, 06:43 i 09:43 (2026-11-20: koraci 39 i 41, sažetak pitanja) su u arhivi.
 - Odluke Borne 2026-11-19 (92 stari XP ostaje, 93 Apple diktiranje, 94a Apple Developer Program → iOS i Android widget, 94b Health: san, koraci, aktivne kcal) i korak 34c su u arhivi.

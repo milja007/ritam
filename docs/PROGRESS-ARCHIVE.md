@@ -4,6 +4,10 @@ Puni stari dnevnik, premješten iz `docs/PROGRESS.md` radi uštede konteksta. Au
 
 Najnovije na vrhu. Svaka sesija: datum · korak · što je napravljeno · što je sljedeće · problemi/odluke.
 
+## 2026-11-20 · Sesija 15:43 — provjera stanja, nalaz za Android widget
+- #1: od zadnje objave (#79) nema novih komentara; nema P0/P1, bug issueja ni otvorenih PR-ova. Svi koraci bez Borne su gotovi (pokrivenost `src/core` 99,6 % linija).
+- Nalaz (pregled `expo-widgets` 58.0.29, Android dio): Glance widget nema zadanu radnju na dodir, a paket ne nudi „otvori app“ (samo gumbi s `target` koji se obrađuju u pozadini, bez pokretanja appa). **Dodir na Android widget „Ritam — Dan“ zato ne otvara Ritam.** iOS widget otvara app (zadano ponašanje WidgetKita). Popravak traži native kod (vlastiti `AppWidgetProvider` kroz `plugins/with-ritam-widgets.js` s `PendingIntent.getActivity`) koji se ovdje ne može buildati ni provjeriti — pitanje 95.
+
 ## 2026-11-20 · Sesija 12:43 — Android widget u pozadini (korak 41)
 - #1: od zadnje objave (#78) nema novih komentara; nema P0/P1, bug issueja ni otvorenih PR-ova.
 - Plan: (1) `expo-background-task` (`npx expo install`); (2) čisto `core/widget/background` (samo Android, 15 min); (3) `pushWidgetUpdate` izdvojen iz `WidgetSync` (isti kod za app i pozadinu); (4) `widget-task.ts` definira zadatak u `index.ts`, registrira ga `WidgetSync` tek kad widget postoji (stari build/iOS/web ništa); (5) pozadina čita jezik iz spremljenih postavki, temu s uređaja; (6) testovi, prebuild provjera (iOS dobiva samo `processing` + BGTask identifikator u Info.plistu, bez entitlementa).
