@@ -2,6 +2,11 @@
 
 Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu u `docs/PROGRESS-ARCHIVE.md` (sesije ga ne čitaju, osim `grep` za konkretan detalj).
 
+## 2026-12-02 · Sesija 18:43 — Expo 58.1.1
+- #1: od 2026-11-28 nema novih komentara (Codex odobrio #84), nema P0/P1 ni bug issueja; otvoren samo Bornin PR #83 — ne diram ga.
+- Plan i gotovo: `expo@~58.1.1` (objavljen 2026-12-02) + 6 paketa prema njegovom `bundledNativeModules.json` (`@expo/ui` 58.1, `expo-router`, `expo-notifications`, `expo-task-manager`, `expo-background-task`, `expo-widgets`); `expo install --check` ne radi iza proxyja, pa su verzije usklađene ručno i provjerene skriptom (nema neslaganja).
+- PR #85: GitHub Actions je CI pokrenuo tek ~35 min nakon otvaranja PR-a (zelen); `BLOCKED` u #1 zatvoren objavom mergea.
+
 ## 2026-11-28 · Sesija 21:43 — Expo 58.1.0
 - #1: od 2026-11-21 nema novih komentara, nema P0/P1 ni bug issueja; jedini otvoreni PR #83 je Bornin (investitori, docs) — ne diram ga.
 - Plan: (1) `expo@~58.1.0` (izašao 2026-11-26) + `expo install --fix` prema njegovom `bundledNativeModules.json`; (2) provjeriti nove pluginove u `app.json`; (3) tsc, lint, Jest, export iOS/Android. Gotovo: 11 paketa podignuto, `expo-image` plugin dodan (bez opcija samo zadani Podfile `disable-libdav1d=false`).
@@ -13,10 +18,7 @@ Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu
 - iOS dev build radi na simulatoru (iPhone 17 Pro): Profil, orb-plamen, rang, teme OK; Zdravlje uključeno. Lokalni `.env` s `EXPO_PUBLIC_FEATURE_AUTH=1` (sync smije biti uključen jer je 84 riješeno).
 - Još na uređaju: magic link, stvarni „Složi mi dan“, san iz Healtha. `expo install --check`: 14 Expo paketa ima noviji SDK 58 patch — zaseban PR.
 
-## 2026-11-20 · Sesija 15:43 — provjera stanja, nalaz za Android widget
-- #1: od zadnje objave (#79) nema novih komentara; nema P0/P1, bug issueja ni otvorenih PR-ova. Svi koraci bez Borne su gotovi (pokrivenost `src/core` 99,6 % linija).
-- Nalaz (pregled `expo-widgets` 58.0.29, Android dio): Glance widget nema zadanu radnju na dodir, a paket ne nudi „otvori app“ (samo gumbi s `target` koji se obrađuju u pozadini, bez pokretanja appa). **Dodir na Android widget „Ritam — Dan“ zato ne otvara Ritam.** iOS widget otvara app (zadano ponašanje WidgetKita). Popravak traži native kod (vlastiti `AppWidgetProvider` kroz `plugins/with-ritam-widgets.js` s `PendingIntent.getActivity`) koji se ovdje ne može buildati ni provjeriti — pitanje 95.
-
+- Sesija 15:43 (2026-11-20, nalaz za Android widget — pitanje 95) je u arhivi.
 - Sesija 12:43 (2026-11-20, Android widget u pozadini) je u arhivi.
 - Sesije 00:43, 06:43 i 09:43 (2026-11-20: koraci 39 i 41, sažetak pitanja) su u arhivi.
 - Odluke Borne 2026-11-19 (92 stari XP ostaje, 93 Apple diktiranje, 94a Apple Developer Program → iOS i Android widget, 94b Health: san, koraci, aktivne kcal) i korak 34c su u arhivi.
