@@ -5,7 +5,7 @@ Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu
 ## 2026-12-02 · Sesija 18:43 — Expo 58.1.1
 - #1: od 2026-11-28 nema novih komentara (Codex odobrio #84), nema P0/P1 ni bug issueja; otvoren samo Bornin PR #83 — ne diram ga.
 - Plan i gotovo: `expo@~58.1.1` (objavljen 2026-12-02) + 6 paketa prema njegovom `bundledNativeModules.json` (`@expo/ui` 58.1, `expo-router`, `expo-notifications`, `expo-task-manager`, `expo-background-task`, `expo-widgets`); `expo install --check` ne radi iza proxyja, pa su verzije usklađene ručno i provjerene skriptom (nema neslaganja).
-- PR #85: GitHub Actions nije pokrenuo CI na otvaranju PR-a (17:50–18:10 UTC, bez ijednog runa); bez zelenog CI-a PR se ne spaja.
+- PR #85: GitHub Actions nije pokrenuo CI na otvaranju PR-a (17:50–18:15 UTC, ni nakon novog pusha — nijedan run); PR ostaje draft dok CI ne prođe. Sljedeća sesija: provjeri runove i spoji.
 
 ## 2026-11-28 · Sesija 21:43 — Expo 58.1.0
 - #1: od 2026-11-21 nema novih komentara, nema P0/P1 ni bug issueja; jedini otvoreni PR #83 je Bornin (investitori, docs) — ne diram ga.
