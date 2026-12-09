@@ -2,15 +2,10 @@
 
 Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu u `docs/PROGRESS-ARCHIVE.md` (sesije ga ne čitaju, osim `grep` za konkretan detalj).
 
-## 2026-12-02 · Sesija 18:43 — Expo 58.1.1
-- #1: od 2026-11-28 nema novih komentara (Codex odobrio #84), nema P0/P1 ni bug issueja; otvoren samo Bornin PR #83 — ne diram ga.
-- Plan i gotovo: `expo@~58.1.1` (objavljen 2026-12-02) + 6 paketa prema njegovom `bundledNativeModules.json` (`@expo/ui` 58.1, `expo-router`, `expo-notifications`, `expo-task-manager`, `expo-background-task`, `expo-widgets`); `expo install --check` ne radi iza proxyja, pa su verzije usklađene ručno i provjerene skriptom (nema neslaganja).
-- PR #85: GitHub Actions je CI pokrenuo tek ~35 min nakon otvaranja PR-a (zelen); `BLOCKED` u #1 zatvoren objavom mergea.
-
-## 2026-11-28 · Sesija 21:43 — Expo 58.1.0
-- #1: od 2026-11-21 nema novih komentara, nema P0/P1 ni bug issueja; jedini otvoreni PR #83 je Bornin (investitori, docs) — ne diram ga.
-- Plan: (1) `expo@~58.1.0` (izašao 2026-11-26) + `expo install --fix` prema njegovom `bundledNativeModules.json`; (2) provjeriti nove pluginove u `app.json`; (3) tsc, lint, Jest, export iOS/Android. Gotovo: 11 paketa podignuto, `expo-image` plugin dodan (bez opcija samo zadani Podfile `disable-libdav1d=false`).
-- `expo-widgets` 58.0.30 nema promjena u Android kodu — pitanje 95 ostaje.
+## 2026-12-09 · Sesija 06:43 — Expo 58.1.2
+- #1: od 2026-12-03 nema novih komentara (Codex odobrio #85), nema P0/P1 ni bug issueja; otvoren samo Bornin PR #83 — ne diram ga.
+- Plan i gotovo: `expo@~58.1.2` + 6 paketa prema njegovom `bundledNativeModules.json` (`@expo/ui` 58.1.1, `expo-router` 58.0.35, `expo-status-bar` 58.0.6, `expo-widgets` 58.0.32, `react-native` 0.88.2, `react-native-screens` 4.31); `expo install` je sam dodao `expo-widgets` u `app.json` plugine — vraćeno (plugin već ide kroz `plugins/with-ritam-widgets.js`).
+- Kontrole: tsc, lint, Jest 121/1438, export android + ios PASS; expo-doctor 18/20 (2 checka traže mrežu iza proxyja — alat).
 
 ## 2026-11-21 · Borna: migracije i deploy gotovi (chat)
 - Odgovor na 84 i 77 (Borna, chat 2026-11-21): na Macu primijenjeno svih 7 remote migracija (`db push`, dry-run prije i poslije), deployani `plan-day`, `parse-input`, `write-report`; `ANTHROPIC_API_KEY` postoji. Claude provjerio preko Supabase MCP-a (samo čitanje): remote ima 14 migracija do `20261119030000_income`, sve 3 funkcije `ACTIVE`, verzija 2.
@@ -18,6 +13,7 @@ Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu
 - iOS dev build radi na simulatoru (iPhone 17 Pro): Profil, orb-plamen, rang, teme OK; Zdravlje uključeno. Lokalni `.env` s `EXPO_PUBLIC_FEATURE_AUTH=1` (sync smije biti uključen jer je 84 riješeno).
 - Još na uređaju: magic link, stvarni „Složi mi dan“, san iz Healtha. `expo install --check`: 14 Expo paketa ima noviji SDK 58 patch — zaseban PR.
 
+- Sesije 2026-11-28 i 2026-12-02 (Expo 58.1.0 i 58.1.1) su u arhivi.
 - Sesija 15:43 (2026-11-20, nalaz za Android widget — pitanje 95) je u arhivi.
 - Sesija 12:43 (2026-11-20, Android widget u pozadini) je u arhivi.
 - Sesije 00:43, 06:43 i 09:43 (2026-11-20: koraci 39 i 41, sažetak pitanja) su u arhivi.
