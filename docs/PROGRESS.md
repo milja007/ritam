@@ -2,10 +2,10 @@
 
 Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu u `docs/PROGRESS-ARCHIVE.md` (sesije ga ne čitaju, osim `grep` za konkretan detalj).
 
-## 2026-12-09 · Sesija 06:43 — Expo 58.1.2
-- #1: od 2026-12-03 nema novih komentara (Codex odobrio #85), nema P0/P1 ni bug issueja; otvoren samo Bornin PR #83 — ne diram ga.
-- Plan i gotovo: `expo@~58.1.2` + 6 paketa prema njegovom `bundledNativeModules.json` (`@expo/ui` 58.1.1, `expo-router` 58.0.35, `expo-status-bar` 58.0.6, `expo-widgets` 58.0.32, `react-native` 0.88.2, `react-native-screens` 4.31); `expo install` je sam dodao `expo-widgets` u `app.json` plugine — vraćeno (plugin već ide kroz `plugins/with-ritam-widgets.js`).
-- Kontrole: tsc, lint, Jest 121/1438, export android + ios PASS; expo-doctor 18/20 (2 checka traže mrežu iza proxyja — alat).
+## 2026-12-12 · Sesija 06:43 — Expo 58.1.3
+- #1: od 2026-12-09 samo Codexov `CODEX_APPROVED` za #86; nema P0/P1, Borninih odgovora ni bug issueja; otvoren samo Bornin PR #83 — ne diram ga.
+- Gotovo: `expo@~58.1.3` + 4 paketa prema njegovom `bundledNativeModules.json` (`@expo/ui` 58.1.2, `expo-router` 58.1.0 — minor, `expo-dev-client` 58.0.23, `expo-sqlite` 58.0.19); `app.json` nepromijenjen.
+- Kontrole: tsc, lint, Jest 121/1438, export android + ios PASS; `expo install --check`/`expo-doctor` trebaju Expo API (proxy 403) — verzije provjerene skriptom protiv `bundledNativeModules.json`.
 
 ## 2026-11-21 · Borna: migracije i deploy gotovi (chat)
 - Odgovor na 84 i 77 (Borna, chat 2026-11-21): na Macu primijenjeno svih 7 remote migracija (`db push`, dry-run prije i poslije), deployani `plan-day`, `parse-input`, `write-report`; `ANTHROPIC_API_KEY` postoji. Claude provjerio preko Supabase MCP-a (samo čitanje): remote ima 14 migracija do `20261119030000_income`, sve 3 funkcije `ACTIVE`, verzija 2.
@@ -13,7 +13,7 @@ Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu
 - iOS dev build radi na simulatoru (iPhone 17 Pro): Profil, orb-plamen, rang, teme OK; Zdravlje uključeno. Lokalni `.env` s `EXPO_PUBLIC_FEATURE_AUTH=1` (sync smije biti uključen jer je 84 riješeno).
 - Još na uređaju: magic link, stvarni „Složi mi dan“, san iz Healtha. `expo install --check`: 14 Expo paketa ima noviji SDK 58 patch — zaseban PR.
 
-- Sesije 2026-11-28 i 2026-12-02 (Expo 58.1.0 i 58.1.1) su u arhivi.
+- Sesije 2026-11-28, 2026-12-02 i 2026-12-09 (Expo 58.1.0–58.1.2) su u arhivi.
 - Sesija 15:43 (2026-11-20, nalaz za Android widget — pitanje 95) je u arhivi.
 - Sesija 12:43 (2026-11-20, Android widget u pozadini) je u arhivi.
 - Sesije 00:43, 06:43 i 09:43 (2026-11-20: koraci 39 i 41, sažetak pitanja) su u arhivi.
