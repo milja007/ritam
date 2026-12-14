@@ -1,5 +1,13 @@
 import { Box, Column, Row, Spacer, Text } from '@expo/ui/jetpack-compose';
-import { background, cornerRadius, fillMaxSize, fillMaxWidth, paddingAll, size } from '@expo/ui/jetpack-compose/modifiers';
+import {
+  background,
+  cornerRadius,
+  fillMaxSize,
+  fillMaxWidth,
+  openURL,
+  paddingAll,
+  size,
+} from '@expo/ui/jetpack-compose/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
 import type { WidgetProps } from '../core/widget';
@@ -12,6 +20,7 @@ import { RITAM_DAY_PLACEHOLDER } from './placeholder';
  * i18n-a i bez ičega izvan funkcije — sve tekstove i boje šalje app (`src/core/widget`).
  * Android nema vremensku crtu, pa su uz aktivnosti vremena i datum dana: zastarjela snimka ne
  * vara (app je osvježi dok radi, `WidgetSync`).
+ * Dodir bilo gdje na widgetu otvara Ritam na Danu (`openURL`, `expo-widgets` ≥ 58.0.33 — pitanje 95).
  */
 const RitamDay = (props: WidgetProps, environment: WidgetEnvironment) => {
   'widget';
@@ -43,7 +52,9 @@ const RitamDay = (props: WidgetProps, environment: WidgetEnvironment) => {
   const after = !props.stale && props.current && props.next ? `${props.labels.next} ${props.next.start} · ${props.next.title}` : '';
 
   return (
-    <Column modifiers={[fillMaxSize(), background(c.background), cornerRadius(22), paddingAll(14)]}>
+    <Column
+      modifiers={[fillMaxSize(), background(c.background), cornerRadius(22), paddingAll(14), openURL('ritam:///')]}
+    >
       <Row modifiers={[fillMaxWidth()]} verticalAlignment="center">
         <Box modifiers={[size(12, 12), cornerRadius(6), background(c.ember ?? c.emberOn)]} />
         <Spacer modifiers={[size(8, 1)]} />
