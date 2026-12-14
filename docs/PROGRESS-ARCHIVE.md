@@ -4,6 +4,11 @@ Puni stari dnevnik, premješten iz `docs/PROGRESS.md` radi uštede konteksta. Au
 
 Najnovije na vrhu. Svaka sesija: datum · korak · što je napravljeno · što je sljedeće · problemi/odluke.
 
+## 2026-12-12 · Sesija 06:43 — Expo 58.1.3
+- #1: od 2026-12-09 samo Codexov `CODEX_APPROVED` za #86; nema P0/P1, Borninih odgovora ni bug issueja; otvoren samo Bornin PR #83 — ne diram ga.
+- Gotovo: `expo@~58.1.3` + 4 paketa prema njegovom `bundledNativeModules.json` (`@expo/ui` 58.1.2, `expo-router` 58.1.0 — minor, `expo-dev-client` 58.0.23, `expo-sqlite` 58.0.19); `app.json` nepromijenjen.
+- Kontrole: tsc, lint, Jest 121/1438, export android + ios PASS; `expo install --check`/`expo-doctor` trebaju Expo API (proxy 403) — verzije provjerene skriptom protiv `bundledNativeModules.json`.
+
 ## 2026-12-09 · Sesija 06:43 — Expo 58.1.2
 - #1: od 2026-12-03 nema novih komentara (Codex odobrio #85), nema P0/P1 ni bug issueja; otvoren samo Bornin PR #83 — ne diram ga.
 - Plan i gotovo: `expo@~58.1.2` + 6 paketa prema njegovom `bundledNativeModules.json` (`@expo/ui` 58.1.1, `expo-router` 58.0.35, `expo-status-bar` 58.0.6, `expo-widgets` 58.0.32, `react-native` 0.88.2, `react-native-screens` 4.31); `expo install` je sam dodao `expo-widgets` u `app.json` plugine — vraćeno (plugin već ide kroz `plugins/with-ritam-widgets.js`).

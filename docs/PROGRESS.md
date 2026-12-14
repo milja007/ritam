@@ -2,10 +2,9 @@
 
 Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu u `docs/PROGRESS-ARCHIVE.md` (sesije ga ne čitaju, osim `grep` za konkretan detalj).
 
-## 2026-12-12 · Sesija 06:43 — Expo 58.1.3
-- #1: od 2026-12-09 samo Codexov `CODEX_APPROVED` za #86; nema P0/P1, Borninih odgovora ni bug issueja; otvoren samo Bornin PR #83 — ne diram ga.
-- Gotovo: `expo@~58.1.3` + 4 paketa prema njegovom `bundledNativeModules.json` (`@expo/ui` 58.1.2, `expo-router` 58.1.0 — minor, `expo-dev-client` 58.0.23, `expo-sqlite` 58.0.19); `app.json` nepromijenjen.
-- Kontrole: tsc, lint, Jest 121/1438, export android + ios PASS; `expo install --check`/`expo-doctor` trebaju Expo API (proxy 403) — verzije provjerene skriptom protiv `bundledNativeModules.json`.
+## 2026-12-14 · Sesija 06:43 — Android widget otvara app (pitanje 95)
+- #1: od 2026-12-12 samo Codexov `CODEX_APPROVED` za #87; nema P0/P1, Borninih odgovora ni bug issueja; otvoren samo Bornin PR #83 — ne diram ga. Expo 58.1.3 je i dalje najnoviji.
+- `expo-widgets` 58.0.33 (već u lockfileu) donosi Android modifikator `openURL` — to je opcija „čekati novu verziju paketa“ iz pitanja 95, bez native koda. Widget „Ritam — Dan“ sad na dodir otvara `ritam:///` (Dan); `package.json` raspon podignut na ~58.0.33. Test provjerava izvor rasporeda widgeta; widget bundle (`build-bundle.mjs android`) sadrži `openURL`. Treba novi Android build za provjeru na uređaju.
 
 ## 2026-11-21 · Borna: migracije i deploy gotovi (chat)
 - Odgovor na 84 i 77 (Borna, chat 2026-11-21): na Macu primijenjeno svih 7 remote migracija (`db push`, dry-run prije i poslije), deployani `plan-day`, `parse-input`, `write-report`; `ANTHROPIC_API_KEY` postoji. Claude provjerio preko Supabase MCP-a (samo čitanje): remote ima 14 migracija do `20261119030000_income`, sve 3 funkcije `ACTIVE`, verzija 2.
@@ -13,7 +12,7 @@ Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu
 - iOS dev build radi na simulatoru (iPhone 17 Pro): Profil, orb-plamen, rang, teme OK; Zdravlje uključeno. Lokalni `.env` s `EXPO_PUBLIC_FEATURE_AUTH=1` (sync smije biti uključen jer je 84 riješeno).
 - Još na uređaju: magic link, stvarni „Složi mi dan“, san iz Healtha. `expo install --check`: 14 Expo paketa ima noviji SDK 58 patch — zaseban PR.
 
-- Sesije 2026-11-28, 2026-12-02 i 2026-12-09 (Expo 58.1.0–58.1.2) su u arhivi.
+- Sesije 2026-11-28 – 2026-12-12 (Expo 58.1.0–58.1.3) su u arhivi.
 - Sesija 15:43 (2026-11-20, nalaz za Android widget — pitanje 95) je u arhivi.
 - Sesija 12:43 (2026-11-20, Android widget u pozadini) je u arhivi.
 - Sesije 00:43, 06:43 i 09:43 (2026-11-20: koraci 39 i 41, sažetak pitanja) su u arhivi.
@@ -40,6 +39,6 @@ Ne blokiraju (stara pitanja bez odgovora, sažeta 2026-11-20; bez odgovora app o
 - **Store/build:** 46 bundle id `com.milja007.ritam` ostaje i za App Store? (sad je relevantno uz Apple račun) · 47 Xcode ≥ 26.4 umjesto patcha — vjerojatno riješeno ako build prolazi.
 - **Sync/račun:** 44 samo nedestruktivne migracije bez Borne (praksa već takva) · 72 magic link samo na istom uređaju ili i 6-znamenkasti kod · 74 automatski push par sekundi nakon promjene?
 - **Dan:** 62 ideje iz povijesti (bez „Spremi kao ideju“) · 63 prije 04:00 plan se ne otvara sam · 66 XP/rezultat ispod „Trenutno“ · 67 otkazana aktivnost = neodrađena (ne neutralna) · 69 Odustajem zaključuje dan tek s večernjom ocjenom · 70 večernja obavijest uvijek vodi u večernji upit.
-- **Widget:** 95 Android widget se na dodir ne otvara (ograničenje `expo-widgets` 58). Čekati novu verziju paketa ili da Claude doda native popravak kroz config plugin (provjera tek na Android buildu)?
+- **Widget:** ~~95~~ riješeno 2026-12-14 (`openURL` iz `expo-widgets` 58.0.33) — provjeriti na Android buildu.
 - **Pravila:** 87 wind-down prati ciljani krevet (ne postupni korak) · 88 zabrane po razdoblju, najviše 5, niz.
 - Prijedlog: jedna anketa „u redu / promijeni“ za ovih 14; odgovore upisati ovdje s datumom.
