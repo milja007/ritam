@@ -2,9 +2,9 @@
 
 Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu u `docs/PROGRESS-ARCHIVE.md` (sesije ga ne čitaju, osim `grep` za konkretan detalj).
 
-## 2026-12-14 · Sesija 06:43 — Android widget otvara app (pitanje 95)
-- #1: od 2026-12-12 samo Codexov `CODEX_APPROVED` za #87; nema P0/P1, Borninih odgovora ni bug issueja; otvoren samo Bornin PR #83 — ne diram ga. Expo 58.1.3 je i dalje najnoviji.
-- `expo-widgets` 58.0.33 (već u lockfileu) donosi Android modifikator `openURL` — to je opcija „čekati novu verziju paketa“ iz pitanja 95, bez native koda. Widget „Ritam — Dan“ sad na dodir otvara `ritam:///` (Dan); `package.json` raspon podignut na ~58.0.33. Test provjerava izvor rasporeda widgeta; widget bundle (`build-bundle.mjs android`) sadrži `openURL`. Treba novi Android build za provjeru na uređaju.
+## 2026-12-16 · Sesija 06:43 — Expo SDK 59 izašao (pitanje 96)
+- #1: od 2026-12-14 samo Codexov `CODEX_APPROVED` za #88; nema P0/P1, Borninih odgovora ni bug issueja; otvoren samo Bornin PR #83 — ne diram ga.
+- Expo 58.1.3 je najnoviji SDK 58 — nema patch PR-a. Izašao je **Expo SDK 59** (59.0.0 2026-12-09, 59.0.2 2026-12-16; RN 0.89, Reanimated 4.8, Gesture Handler 3.5, Worklets 0.14). Bez Borne ne nadograđujem → pitanje 96. Kod nije mijenjan.
 
 ## 2026-11-21 · Borna: migracije i deploy gotovi (chat)
 - Odgovor na 84 i 77 (Borna, chat 2026-11-21): na Macu primijenjeno svih 7 remote migracija (`db push`, dry-run prije i poslije), deployani `plan-day`, `parse-input`, `write-report`; `ANTHROPIC_API_KEY` postoji. Claude provjerio preko Supabase MCP-a (samo čitanje): remote ima 14 migracija do `20261119030000_income`, sve 3 funkcije `ACTIVE`, verzija 2.
@@ -12,7 +12,7 @@ Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu
 - iOS dev build radi na simulatoru (iPhone 17 Pro): Profil, orb-plamen, rang, teme OK; Zdravlje uključeno. Lokalni `.env` s `EXPO_PUBLIC_FEATURE_AUTH=1` (sync smije biti uključen jer je 84 riješeno).
 - Još na uređaju: magic link, stvarni „Složi mi dan“, san iz Healtha. `expo install --check`: 14 Expo paketa ima noviji SDK 58 patch — zaseban PR.
 
-- Sesije 2026-11-28 – 2026-12-12 (Expo 58.1.0–58.1.3) su u arhivi.
+- Sesije 2026-11-28 – 2026-12-14 (Expo 58.1.0–58.1.3, widget openURL) su u arhivi.
 - Sesija 15:43 (2026-11-20, nalaz za Android widget — pitanje 95) je u arhivi.
 - Sesija 12:43 (2026-11-20, Android widget u pozadini) je u arhivi.
 - Sesije 00:43, 06:43 i 09:43 (2026-11-20: koraci 39 i 41, sažetak pitanja) su u arhivi.
@@ -32,6 +32,7 @@ Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu
 
 ## Pitanja za Bornu
 Blokiraju rad:
+- **96 Expo SDK 59** (2026-12-16): nadograditi 58 → 59 sad (zaseban HIGH_RISK PR: `npx expo install expo@^59` + `--fix`, CLAUDE.md/AGENTS.md na SDK 59, treba novi iOS/Android dev build) ili pričekati da 59 sazrije (npr. 59.0.5+) i ostati na 58.1.x? Bez odgovora ostajem na 58 i pratim samo SDK 58 patcheve; drugog posla bez Borne nema.
 - ~~84 remote migracije~~ i ~~77 deploy `plan-day`~~ riješeni 2026-11-21 (Borna).
 - 24 (Google Calendar) čeka OAuth tajne; 41 iOS čeka aktivan Apple račun (App Group).
 
