@@ -6,17 +6,13 @@ Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu
 - #1: od jutra ništa novo (nema P0/P1, Borninih odgovora ni bug issueja); #83 je Bornin — ne diram ga.
 - Izašao `expo` 58.1.4 (2026-12-16 19:39 UTC; npm `latest` je i dalje 58.1.4, SDK 59 je samo `next`). `EXPO_OFFLINE=1 npx expo install expo@~58.1.4` + `--fix`: `@expo/ui` ~58.2.0 (minor), `expo-background-task` ~58.0.15, `expo-notifications` ~58.1.12, `expo-router` ~58.1.1, `expo-task-manager` ~58.0.16, `react-native-worklets` 0.13.3, `jest-expo` ~58.0.17. Treba novi dev build (native promjene).
 
-## 2026-12-16 · Sesija 06:43 — Expo SDK 59 izašao (pitanje 96)
-- #1: od 2026-12-14 samo Codexov `CODEX_APPROVED` za #88; nema P0/P1, Borninih odgovora ni bug issueja; otvoren samo Bornin PR #83 — ne diram ga.
-- Expo 58.1.3 je najnoviji SDK 58 — nema patch PR-a. Izašao je **Expo SDK 59** (59.0.0 2026-12-09, 59.0.2 2026-12-16; RN 0.89, Reanimated 4.8, Gesture Handler 3.5, Worklets 0.14). Bez Borne ne nadograđujem → pitanje 96. Kod nije mijenjan.
-
 ## 2026-11-21 · Borna: migracije i deploy gotovi (chat)
 - Odgovor na 84 i 77 (Borna, chat 2026-11-21): na Macu primijenjeno svih 7 remote migracija (`db push`, dry-run prije i poslije), deployani `plan-day`, `parse-input`, `write-report`; `ANTHROPIC_API_KEY` postoji. Claude provjerio preko Supabase MCP-a (samo čitanje): remote ima 14 migracija do `20261119030000_income`, sve 3 funkcije `ACTIVE`, verzija 2.
 - Supabase CLI 2.90 ne razumije trenutni `config.toml` — korišten CLI 3.2 uz eksplicitni `--remote` (README dopunjen).
 - iOS dev build radi na simulatoru (iPhone 17 Pro): Profil, orb-plamen, rang, teme OK; Zdravlje uključeno. Lokalni `.env` s `EXPO_PUBLIC_FEATURE_AUTH=1` (sync smije biti uključen jer je 84 riješeno).
 - Još na uređaju: magic link, stvarni „Složi mi dan“, san iz Healtha. `expo install --check`: 14 Expo paketa ima noviji SDK 58 patch — zaseban PR.
 
-- Sesije 2026-11-28 – 2026-12-14 (Expo 58.1.0–58.1.3, widget openURL) su u arhivi.
+- Sesija 06:43 (2026-12-16, pitanje 96) i sesije 2026-11-28 – 2026-12-14 (Expo 58.1.0–58.1.3, widget openURL) su u arhivi.
 - Sesija 15:43 (2026-11-20, nalaz za Android widget — pitanje 95) je u arhivi.
 - Sesija 12:43 (2026-11-20, Android widget u pozadini) je u arhivi.
 - Sesije 00:43, 06:43 i 09:43 (2026-11-20: koraci 39 i 41, sažetak pitanja) su u arhivi.
