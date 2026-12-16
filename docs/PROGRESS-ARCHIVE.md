@@ -4,6 +4,10 @@ Puni stari dnevnik, premješten iz `docs/PROGRESS.md` radi uštede konteksta. Au
 
 Najnovije na vrhu. Svaka sesija: datum · korak · što je napravljeno · što je sljedeće · problemi/odluke.
 
+## 2026-12-14 · Sesija 06:43 — Android widget otvara app (pitanje 95)
+- #1: od 2026-12-12 samo Codexov `CODEX_APPROVED` za #87; nema P0/P1, Borninih odgovora ni bug issueja; otvoren samo Bornin PR #83 — ne diram ga. Expo 58.1.3 je i dalje najnoviji.
+- `expo-widgets` 58.0.33 (već u lockfileu) donosi Android modifikator `openURL` — to je opcija „čekati novu verziju paketa“ iz pitanja 95, bez native koda. Widget „Ritam — Dan“ sad na dodir otvara `ritam:///` (Dan); `package.json` raspon podignut na ~58.0.33. Test provjerava izvor rasporeda widgeta; widget bundle (`build-bundle.mjs android`) sadrži `openURL`. Treba novi Android build za provjeru na uređaju.
+
 ## 2026-12-12 · Sesija 06:43 — Expo 58.1.3
 - #1: od 2026-12-09 samo Codexov `CODEX_APPROVED` za #86; nema P0/P1, Borninih odgovora ni bug issueja; otvoren samo Bornin PR #83 — ne diram ga.
 - Gotovo: `expo@~58.1.3` + 4 paketa prema njegovom `bundledNativeModules.json` (`@expo/ui` 58.1.2, `expo-router` 58.1.0 — minor, `expo-dev-client` 58.0.23, `expo-sqlite` 58.0.19); `app.json` nepromijenjen.
