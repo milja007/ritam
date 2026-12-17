@@ -4,6 +4,10 @@ Puni stari dnevnik, premješten iz `docs/PROGRESS.md` radi uštede konteksta. Au
 
 Najnovije na vrhu. Svaka sesija: datum · korak · što je napravljeno · što je sljedeće · problemi/odluke.
 
+## 2026-12-16 · Sesija 21:43 — Expo SDK 58.1.4
+- #1: od jutra ništa novo (nema P0/P1, Borninih odgovora ni bug issueja); #83 je Bornin — ne diram ga.
+- Izašao `expo` 58.1.4 (2026-12-16 19:39 UTC; npm `latest` je i dalje 58.1.4, SDK 59 je samo `next`). `EXPO_OFFLINE=1 npx expo install expo@~58.1.4` + `--fix`: `@expo/ui` ~58.2.0 (minor), `expo-background-task` ~58.0.15, `expo-notifications` ~58.1.12, `expo-router` ~58.1.1, `expo-task-manager` ~58.0.16, `react-native-worklets` 0.13.3, `jest-expo` ~58.0.17. Treba novi dev build (native promjene).
+
 ## 2026-12-16 · Sesija 06:43 — Expo SDK 59 izašao (pitanje 96)
 - #1: od 2026-12-14 samo Codexov `CODEX_APPROVED` za #88; nema P0/P1, Borninih odgovora ni bug issueja; otvoren samo Bornin PR #83 — ne diram ga.
 - Expo 58.1.3 je najnoviji SDK 58 — nema patch PR-a. Izašao je **Expo SDK 59** (59.0.0 2026-12-09, 59.0.2 2026-12-16; RN 0.89, Reanimated 4.8, Gesture Handler 3.5, Worklets 0.14). Bez Borne ne nadograđujem → pitanje 96. Kod nije mijenjan.
