@@ -29,7 +29,7 @@ import {
   type SettingsInput,
 } from './repos';
 import { AccountMismatchError, PULL_PAGE, queueSize, readQueue, syncOnce, type PullCursor, type RemoteStore, type Tombstone } from './sync';
-import { checkins, reports } from './schema';
+import { checkinItems, checkins, reports } from './schema';
 import { createTestDb, testDeps } from './testing/test-db';
 
 const LOCAL = 'local-user';
@@ -105,7 +105,17 @@ class FakeRemote implements RemoteStore {
     return [...this.table(name).values()];
   }
 
+  private hooks = new Map<SyncTable, () => unknown>();
+
+  /** Jednokratno, prije sljedećeg čitanja tablice (drugi uređaj usred našeg pulla). */
+  beforeFetch(name: SyncTable, hook: () => unknown): void {
+    this.hooks.set(name, hook);
+  }
+
   async fetchChanged(name: SyncTable, after: PullCursor | null, limit: number): Promise<Row[]> {
+    const hook = this.hooks.get(name);
+    this.hooks.delete(name);
+    await hook?.();
     const key = (row: Row) => `${String(row.synced_at)}|${String(row.id)}`;
     return this.rows(name)
       .filter((row) => after === null || key(row) > `${after.at}|${after.id}`)
@@ -670,5 +680,64 @@ describe('syncOnce', () => {
       expect(db.select().from(checkins).all().map((row) => row.id)).toEqual(['c-local']);
       expect(remote.rows('checkins').map((row) => row.id)).toEqual(['c-local']);
     });
+
+    it('drugi uređaj šalje dan i stavke usred pulla: stavka stiže u sljedećem prolazu', async () => {
+      const { db, remote } = await setup();
+      // `checkins` je već pročitan kad dan i stavka stignu na poslužitelj.
+      remote.beforeFetch('schedule_blocks', () => {
+        remote.put('checkins', remoteCheckin('2026-11-11T20:00:00+00:00'));
+        remote.put('checkin_items', remoteItem);
+        remote.put('checkin_items', { ...remoteItem, id: 'i-remote-2' });
+      });
+
+      await syncOnce(db, remote, ids);
+      expect(db.select().from(checkinItems).all()).toEqual([]);
+      await syncOnce(db, remote, ids);
+      expect(db.select().from(checkinItems).all().map((row) => row.id).sort()).toEqual(['i-remote', 'i-remote-2']);
+    });
+
+    it('stavka bez roditelja ne zaustavlja ostale stranice, a kursor nastavlja kad roditelj stigne', async () => {
+      const { db, remote } = await setup();
+      db.insert(checkins).values({ ...localCheckin('2026-11-10T20:00:00.000Z'), id: 'c-ok', date: '2026-11-10' }).run();
+      await syncOnce(db, remote, ids);
+      remote.beforeFetch('schedule_blocks', () => {
+        remote.put('checkins', remoteCheckin('2026-11-11T20:00:00+00:00'));
+        remote.put('checkin_items', { ...remoteItem, id: 'i-before', checkin_id: 'c-ok' });
+        remote.put('checkin_items', remoteItem);
+        for (let i = 0; i < PULL_PAGE; i += 1) {
+          remote.put('checkin_items', { ...remoteItem, id: `i-ok-${i}`, checkin_id: 'c-ok' });
+        }
+      });
+
+      const first = await syncOnce(db, remote, ids);
+      // Preskočeni: vlastiti `c-ok` vraćen s poslužitelja i stavka bez roditelja.
+      expect(first).toMatchObject({ applied: PULL_PAGE + 1, skipped: 2 });
+      const second = await syncOnce(db, remote, ids);
+      // Dan i stavka koja ga je čekala; ostali retci se ponovno čitaju bez promjene.
+      expect(second).toMatchObject({ applied: 2, skipped: PULL_PAGE });
+      expect(await syncOnce(db, remote, ids)).toMatchObject({ applied: 0, skipped: 0, upserted: 0 });
+    });
+  });
+
+  it('drugi uređaj starijim retkom prepiše noviji: uređaj s novijim ga ponovno šalje', async () => {
+    const { db: phone, remote } = await setup();
+    const { db: tablet } = await createTestDb();
+    const block = await createBlock(phone, LOCAL, blockInput, testDeps('2026-11-11T07:00:00.000Z'));
+    await syncOnce(phone, remote, ids);
+    await syncOnce(tablet, remote, ids);
+
+    await updateBlock(tablet, LOCAL, block.id, { title: 'Starije' }, testDeps('2026-11-11T08:00:00.000Z'));
+    await updateBlock(phone, LOCAL, block.id, { title: 'Novije' }, testDeps('2026-11-11T09:00:00.000Z'));
+    // Mobitel završi cijeli sync nakon što je tablet pročitao blokove, a prije nego što ih pošalje.
+    remote.beforeFetch('checkin_items', () => syncOnce(phone, remote, ids));
+    await syncOnce(tablet, remote, ids);
+    expect(remote.rows('schedule_blocks')[0].title).toBe('Starije');
+
+    await syncOnce(phone, remote, ids);
+    await syncOnce(tablet, remote, ids);
+    expect(remote.rows('schedule_blocks')[0].title).toBe('Novije');
+    expect((await getBlock(phone, LOCAL, block.id))?.title).toBe('Novije');
+    expect((await getBlock(tablet, LOCAL, block.id))?.title).toBe('Novije');
+    expect(await syncOnce(phone, remote, ids)).toMatchObject({ applied: 0, upserted: 0 });
   });
 });

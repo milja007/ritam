@@ -4,6 +4,8 @@
  * - Red promjena (`sync_queue`) pune SQLite okidači pri svakom upisu u 11 tablica.
  * - Pull: retci promijenjeni na poslužitelju nakon kursora (`synced_at` postavlja poslužitelj),
  *   primjenjuju se samo kad su noviji od lokalnih (zadnji `updatedAt` pobjeđuje), zatim tombstoni.
+ * - Utrka s drugim uređajem: redak čiji roditelj još nije stigao zadržava kursor (ponovno se čita
+ *   u sljedećem prolazu), a lokalni redak noviji od onoga na poslužitelju vraća se u red.
  * - Push: brisanja (dijete → roditelj), pa upserti (roditelj → dijete); unos se uklanja iz reda
  *   samo ako se nije mijenjao tijekom slanja.
  */
@@ -93,24 +95,35 @@ function isConstraintError(error: unknown): boolean {
   return /constraint/i.test(message);
 }
 
-export type ApplyResult = { applied: number; skipped: number };
+function isForeignKeyError(error: unknown): boolean {
+  return isConstraintError(error) && /foreign key/i.test(String((error as { message: unknown }).message));
+}
+
+export type ApplyResult = {
+  applied: number;
+  skipped: number;
+  /** Indeks prvog retka čiji roditelj lokalno ne postoji (`null` kad takvog nema). */
+  firstOrphan: number | null;
+};
 
 /**
  * Primjenjuje retke s poslužitelja na lokalnu bazu (okidači reda utišani).
  * Pravila: lokalno brisanje na čekanju pobjeđuje; inače zadnji `updatedAt` pobjeđuje. Sudar
  * prirodnog ključa (drugi id, npr. isti dan na dva uređaja) — noviji ostaje; ako ostaje lokalni,
- * remote redak ide u red za brisanje.
+ * remote redak ide u red za brisanje. Lokalni redak noviji od remotea, a kojeg nema u redu, znači
+ * da ga je drugi uređaj prepisao starijim (push između našeg pulla i njegova) — ide ponovno u red.
  */
 export function applyRemoteRows(db: RitamDb, table: SyncTable, remoteRows: readonly Row[], localUserId: string): ApplyResult {
   const columns = Object.keys(columnsOf(table));
   const naturalKey = NATURAL_KEYS[table];
   let applied = 0;
   let skipped = 0;
+  let firstOrphan: number | null = null;
 
   db.transaction((tx) => {
     setState(tx, APPLYING_REMOTE, '1');
     try {
-      for (const remote of remoteRows) {
+      for (const [index, remote] of remoteRows.entries()) {
         const row = toLocalRow(remote, { localUserId, columns });
         const id = String(row.id);
         const updatedAt = String(row.updatedAt);
@@ -118,10 +131,20 @@ export function applyRemoteRows(db: RitamDb, table: SyncTable, remoteRows: reado
 
         if (existing) {
           if (!isRemoteNewer(String(existing.updatedAt), updatedAt)) {
+            if (isRemoteNewer(updatedAt, String(existing.updatedAt)) && queuedOp(tx, table, id) === null) {
+              enqueue(tx, table, id, 'upsert');
+            }
             skipped += 1;
             continue;
           }
-          tx.update(TABLES[table]).set(row as never).where(eq(idColumns(table).id, id)).run();
+          try {
+            tx.update(TABLES[table]).set(row as never).where(eq(idColumns(table).id, id)).run();
+          } catch (error) {
+            if (!isForeignKeyError(error)) throw error;
+            firstOrphan ??= index;
+            skipped += 1;
+            continue;
+          }
           dropQueued(tx, table, id);
           applied += 1;
           continue;
@@ -154,8 +177,10 @@ export function applyRemoteRows(db: RitamDb, table: SyncTable, remoteRows: reado
           tx.insert(TABLES[table]).values(row as never).run();
           applied += 1;
         } catch (error) {
-          // Npr. stavka checkina čiji roditelj lokalno nije prihvaćen (pobijedio je lokalni dan).
+          // Stavka checkina bez roditelja: lokalno nije prihvaćen (pobijedio je lokalni dan; push ga
+          // briše sa stavkama) ili ga je drugi uređaj poslao nakon što smo pročitali `checkins`.
           if (!isConstraintError(error)) throw error;
+          if (isForeignKeyError(error)) firstOrphan ??= index;
           skipped += 1;
         }
       }
@@ -163,7 +188,7 @@ export function applyRemoteRows(db: RitamDb, table: SyncTable, remoteRows: reado
       deleteState(tx, APPLYING_REMOTE);
     }
   });
-  return { applied, skipped };
+  return { applied, skipped, firstOrphan };
 }
 
 function readCursor(db: RitamDb, table: SyncTable): PullCursor | null {
@@ -177,6 +202,10 @@ function readCursor(db: RitamDb, table: SyncTable): PullCursor | null {
   }
 }
 
+function cursorOf(row: Row): PullCursor {
+  return { at: String(row.synced_at), id: String(row.id) };
+}
+
 export type PullResult = { applied: number; skipped: number; removedLocally: number };
 
 export async function pull(db: RitamDb, remote: RemoteStore, localUserId: string): Promise<PullResult> {
@@ -184,15 +213,20 @@ export async function pull(db: RitamDb, remote: RemoteStore, localUserId: string
 
   for (const table of SYNC_TABLES) {
     let cursor = readCursor(db, table);
+    // Nakon prvog retka bez roditelja spremljeni kursor stoji ispred njega; čitanje ide dalje.
+    let held = false;
     for (;;) {
       const rows = await remote.fetchChanged(table, cursor, PULL_PAGE);
       if (rows.length === 0) break;
-      const { applied, skipped } = applyRemoteRows(db, table, rows, localUserId);
+      const { applied, skipped, firstOrphan } = applyRemoteRows(db, table, rows, localUserId);
       result.applied += applied;
       result.skipped += skipped;
-      const last = rows[rows.length - 1];
-      cursor = { at: String(last.synced_at), id: String(last.id) };
-      setState(db, cursorKey(table), JSON.stringify(cursor));
+      if (!held) {
+        const safe = firstOrphan === null ? rows[rows.length - 1] : rows[firstOrphan - 1];
+        if (safe) setState(db, cursorKey(table), JSON.stringify(cursorOf(safe)));
+        held = firstOrphan !== null;
+      }
+      cursor = cursorOf(rows[rows.length - 1]);
       if (rows.length < PULL_PAGE) break;
     }
   }
