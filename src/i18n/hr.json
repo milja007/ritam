@@ -1241,7 +1241,10 @@
       "longestStreak": "dana, najduži niz",
       "strongestMonth": "{{month}}, najjači mjesec",
       "scoredDays": "ocijenjenih dana",
-      "openMonth": "Otvara taj mjesec"
+      "openMonth": "Otvara taj mjesec",
+      "finished": "završena",
+      "backToThis": "Ova godina",
+      "backToThisHint": "Vraća na tekuću godinu"
     },
     "trend": {
       "title": "Zadnjih 30 dana",
@@ -1255,7 +1258,9 @@
       "previousWeek": "Prethodni tjedan",
       "nextWeek": "Sljedeći tjedan",
       "previousMonth": "Prethodni mjesec",
-      "nextMonth": "Sljedeći mjesec"
+      "nextMonth": "Sljedeći mjesec",
+      "previousYear": "Prethodna godina",
+      "nextYear": "Sljedeća godina"
     }
   },
   "rank": {

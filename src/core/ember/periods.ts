@@ -269,6 +269,27 @@ export function monthNav(month: string, today: string, earliest: string | null, 
   };
 }
 
+/** Može li se godina "YYYY" prikazati: tekuća ili prošla (sljedeća se samo planira, `upcomingYear`). */
+export function isYearOpenable(year: string, today: string): boolean {
+  return /^\d{4}$/.test(year) && isValidLocalDate(today) && year <= today.slice(0, 4);
+}
+
+/**
+ * Listanje godina ("YYYY"): unatrag do godine najranijeg rezultata, unaprijed do tekuće. Nakon
+ * Nove godine prošla godina tako ostaje dostupna.
+ */
+export function yearNav(year: string, today: string, earliest: string | null): PeriodNav {
+  if (!isYearOpenable(year, today)) return NO_NAV;
+  const thisYear = today.slice(0, 4);
+  const shift = (by: number) => String(Number(year) + by).padStart(4, '0');
+  const first = earliest !== null && isValidLocalDate(earliest) ? earliest.slice(0, 4) : null;
+  return {
+    previous: first !== null && first < year ? shift(-1) : null,
+    next: year < thisYear ? shift(1) : null,
+    current: year === thisYear,
+  };
+}
+
 /** Koliko se tjedana unaprijed Tjedan može otvoriti za planiranje (P54: nedjeljom za sljedeći tjedan). */
 export const PLAN_AHEAD_WEEKS = 1;
 

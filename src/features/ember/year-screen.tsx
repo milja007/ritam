@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -6,11 +7,13 @@ import {
   averageScore,
   dayEmber,
   isMonthOpenable,
+  isYearOpenable,
   PLAN_AHEAD_MONTHS,
   upcomingYear,
   longestStreakInYear,
   strongestMonth,
   yearMonths,
+  yearNav,
 } from '@/core/ember';
 import { daysBetween } from '@/core/time/local-date';
 import { radius, spacing } from '@/core/theme';
@@ -24,7 +27,8 @@ import { useAppTheme } from '@/ui/theme';
 
 import { monthName, monthShort } from './format';
 import { selectMonth } from './selected-month';
-import { Card, EmberLegend, PeriodScreen } from './period-screen';
+import { Card, EmberLegend, PeriodNavRow, PeriodScreen } from './period-screen';
+import { useEarliestScored } from './use-earliest-scored';
 import { useEmberData } from './use-ember-data';
 
 const LABEL_WIDTH = 30;
@@ -39,6 +43,8 @@ const SCREEN_PADDING = 2 * (spacing.lg + spacing.xs);
 /**
  * Tab Godina (smjer „Žar“): svaki dan godine je jedna točkica žara, po mjesecima. Prošli dani
  * svijetle prema rezultatu, dani bez rezultata su ugašeni, budući su tek ocrtani.
+ * Ž13: strelice listaju godine do godine najranijeg rezultata (red se vidi tek kad prošla godina
+ * postoji); prošla godina je samo za čitanje, sa svojim rekordima, ciljevima i dijagnozom.
  */
 export function YearScreen() {
   const { t, i18n } = useTranslation();
@@ -47,8 +53,13 @@ export function YearScreen() {
   const now = useNow();
   const state = useEmberData(now.eveningDate);
   const language = i18n.language;
-  const year = now.date.slice(0, 4);
-  const upcoming = upcomingYear(now.date);
+  const thisYear = now.date.slice(0, 4);
+  // Godina odabrana strelicom; `null` = tekuća (pa i preko ponoći 31. 12.).
+  const [selected, setSelected] = useState<string | null>(null);
+  const year = selected !== null && isYearOpenable(selected, now.date) ? selected : thisYear;
+  const isCurrent = year === thisYear;
+  const nav = yearNav(year, now.date, useEarliestScored(state));
+  const upcoming = isCurrent ? upcomingYear(now.date) : null;
   const behind = daysBetween(`${year}-01-01`, now.date) ?? 0;
   const months = yearMonths(year);
   const scores = state.data?.scores ?? null;
@@ -56,7 +67,7 @@ export function YearScreen() {
   const report = useYearReport(year, now.date, state.data);
   const lastYear = String(Number(year) - 1);
   const january = now.date.slice(5, 7) === '01';
-  const lastYearReport = useYearReport(lastYear, now.date, state.data, january);
+  const lastYearReport = useYearReport(lastYear, now.date, state.data, january && isCurrent);
 
   // 31 točkica mora stati u red i na najužem ekranu.
   const room = width - SCREEN_PADDING - LABEL_WIDTH - spacing.sm - 30 * DOT_GAP;
@@ -67,10 +78,25 @@ export function YearScreen() {
 
   return (
     <PeriodScreen
-      subtitle={t('ember.year.behind', { count: behind })}
+      subtitle={isCurrent ? t('ember.year.behind', { count: behind }) : t('ember.year.finished')}
       title={`${year}.`}
       status={state.status}
-      onRetry={state.reload}>
+      onRetry={state.reload}
+      nav={
+        nav.previous !== null || !nav.current ? (
+          <PeriodNavRow
+            nav={nav}
+            onSelect={(target) => setSelected(target === thisYear ? null : target)}
+            onCurrent={() => setSelected(null)}
+            labels={{
+              previous: t('ember.nav.previousYear'),
+              next: t('ember.nav.nextYear'),
+              current: t('ember.year.backToThis'),
+              currentHint: t('ember.year.backToThisHint'),
+            }}
+          />
+        ) : null
+      }>
       {scores && state.data ? (
         <>
           <View style={styles.months} accessibilityLabel={t('ember.year.days')}>
@@ -160,7 +186,14 @@ export function YearScreen() {
             <Record value={String(scored)} label={t('ember.year.scoredDays')} />
           </View>
 
-          <GoalsCard period="year" periodStart={`${year}-01-01`} periodEnd={`${year}-12-31`} today={now.date} />
+          <GoalsCard
+            key={`goals-${year}`}
+            period="year"
+            periodStart={`${year}-01-01`}
+            periodEnd={`${year}-12-31`}
+            today={now.date}
+            heading={isCurrent ? undefined : t('goals.year.headingFor', { year })}
+          />
           {upcoming !== null ? (
             // P54: na kraju godine planira se nova — ciljevi sljedeće godine već u prosincu.
             <GoalsCard
@@ -173,12 +206,18 @@ export function YearScreen() {
             />
           ) : null}
 
-          <RulesCard period="year" periodStart={`${year}-01-01`} periodEnd={`${year}-12-31`} today={now.date} />
+          <RulesCard
+            key={`rules-${year}`}
+            period="year"
+            periodStart={`${year}-01-01`}
+            periodEnd={`${year}-12-31`}
+            today={now.date}
+          />
 
-          {lastYearReport.diagnosis !== null && report.diagnosis === null ? (
+          {isCurrent && lastYearReport.diagnosis !== null && report.diagnosis === null ? (
             <YearDiagnosisCard report={lastYearReport} yearLabel={`${lastYear}.`} current={false} />
           ) : null}
-          <YearDiagnosisCard report={report} yearLabel={`${year}.`} current />
+          <YearDiagnosisCard key={`diagnosis-${year}`} report={report} yearLabel={`${year}.`} current={isCurrent} />
         </>
       ) : null}
     </PeriodScreen>

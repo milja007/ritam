@@ -72,7 +72,7 @@ type PeriodNavRowProps = {
 };
 
 /**
- * Listanje razdoblja (Tjedan, Mjesec): strelice lijevo i desno, a između njih povratak na tekuće
+ * Listanje razdoblja (Tjedan, Mjesec, Godina): strelice lijevo i desno, a između njih povratak na tekuće
  * razdoblje dok se gleda prošlo. Ugašena strelica ostaje na mjestu, da se red ne pomiče pod prstom.
  */
 export function PeriodNavRow({ nav, onSelect, onCurrent, labels }: PeriodNavRowProps) {

@@ -1216,11 +1216,14 @@
       "days": "Every day of the year",
       "monthLabel": "{{month}}: scored days {{scored}}, average {{average}}",
       "monthLabelEmpty": "{{month}}: no scored days",
-      "records": "Records this year",
+      "records": "Records of the year",
       "longestStreak": "days, longest streak",
       "strongestMonth": "{{month}}, strongest month",
       "scoredDays": "scored days",
-      "openMonth": "Opens that month"
+      "openMonth": "Opens that month",
+      "finished": "finished",
+      "backToThis": "This year",
+      "backToThisHint": "Back to the current year"
     },
     "trend": {
       "title": "Last 30 days",
@@ -1234,7 +1237,9 @@
       "previousWeek": "Previous week",
       "nextWeek": "Next week",
       "previousMonth": "Previous month",
-      "nextMonth": "Next month"
+      "nextMonth": "Next month",
+      "previousYear": "Previous year",
+      "nextYear": "Next year"
     }
   },
   "rank": {
@@ -1609,7 +1614,7 @@
       "emptyPast": "That month had no rules."
     },
     "year": {
-      "heading": "Rules this year",
+      "heading": "Yearly rules",
       "empty": "Big rules for the whole year — they show in every month and week.",
       "emptyPast": "That year had no rules."
     },

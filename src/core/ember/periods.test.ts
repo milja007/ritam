@@ -31,7 +31,9 @@ import {
   trend,
   weekDates,
   weekSegments,
+  isYearOpenable,
   yearMonths,
+  yearNav,
 } from './periods';
 
 const TODAY = '2026-11-12'; // četvrtak
@@ -420,6 +422,34 @@ describe('listanje razdoblja', () => {
   it('monthNav: bez rezultata nema listanja unatrag; preko Nove godine radi', () => {
     expect(monthNav('2026-11', TODAY, null).previous).toBeNull();
     expect(monthNav('2027-01', '2027-01-03', '2026-12-31')).toEqual({ previous: '2026-12', next: null, current: true });
+  });
+
+  it('yearNav: nakon Nove godine prošla godina ostaje dostupna, a iz nje se vraća na tekuću', () => {
+    expect(yearNav('2027', '2027-01-01', '2026-11-12')).toEqual({ previous: '2026', next: null, current: true });
+    expect(yearNav('2026', '2027-01-01', '2026-11-12')).toEqual({ previous: null, next: '2027', current: false });
+    expect(yearNav('2027', '2028-02-01', '2026-11-12')).toEqual({ previous: '2026', next: '2028', current: false });
+  });
+
+  it('yearNav: bez ranijih rezultata ili s neispravnim ulazom nema listanja', () => {
+    const none = { previous: null, next: null, current: true };
+    expect(yearNav('2026', TODAY, '2026-09-30')).toEqual(none);
+    expect(yearNav('2026', TODAY, null)).toEqual(none);
+    expect(yearNav('2027', TODAY, '2026-09-30')).toEqual(none);
+    expect(yearNav('26', TODAY, '2025-09-30')).toEqual(none);
+    expect(yearNav('2026', 'danas', '2025-09-30')).toEqual(none);
+  });
+
+  it('isYearOpenable: tekuća i prošle, ne buduća ni neispravna', () => {
+    expect(isYearOpenable('2026', TODAY)).toBe(true);
+    expect(isYearOpenable('2025', TODAY)).toBe(true);
+    expect(isYearOpenable('2027', TODAY)).toBe(false);
+    expect(isYearOpenable('', TODAY)).toBe(false);
+  });
+
+  it('prošla godina: rekordi se broje unutar nje i kad je danas već nova', () => {
+    const dates = ['2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02'];
+    expect(longestStreakInYear(dates, '2026', '2027-01-02')).toBe(3);
+    expect(longestStreakInYear(dates, '2027', '2027-01-02')).toBe(2);
   });
 
   it('monthNav: neispravan ulaz gasi obje strelice', () => {
