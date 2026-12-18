@@ -2,10 +2,11 @@
 
 Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu u `docs/PROGRESS-ARCHIVE.md` (sesije ga ne čitaju, osim `grep` za konkretan detalj).
 
-## 2026-12-18 · Sesija 00:43 — sigurnosni popravci u lockfileu
-- #1: od 16. 12. samo Codexov `CODEX_APPROVED` za #89 i #90; nema P0/P1, Borninih odgovora ni bug issueja; #83 je Bornin — ne diram ga. Expo 58.1.4 je i dalje najnoviji SDK 58 (59.0.3 je `next`).
-- `npm audit fix` (samo `package-lock.json`, unutar postojećih raspona): `cross-spawn` 7.1.2 (kritično, samo Windows), `ws` 7.5.15 / 8.23.3 (visoko), `terser` 5.51.4, te dev alati `@typescript-eslint` 8.76.0, `glob` 13.0.7, `babel-plugin-istanbul` 8.0.2. Expo/RN paketi nepromijenjeni — ne treba novi dev build.
-- Ostaje samo umjereno: `minimatch` kroz `@expo/fingerprint` i Jest (alati, ne app). `npm audit fix --force` NE pokretati — vratio bi Expo na SDK 52; čeka se Expo.
+## 2026-12-18 · Sesija 21:43 — Ž13: listanje godina
+- #1: Codex `CODEX_APPROVED` za #91; nema P0/P1, Borninih odgovora ni bug issueja; #83 je Bornin.
+- Nalaz: tab Godina nije imao strelice kao Tjedan i Mjesec, pa bi od 1. 1. 2027. cijela 2026. nestala iz prikaza (dijagnoza od veljače).
+- Plan = napravljeno: (1) `yearNav` / `isYearOpenable` u `src/core/ember/periods.ts` s testovima; (2) strelice i „Ova godina“ na Godini, vidljive tek kad postoji prošla godina s rezultatom; (3) prošla godina: „završena“, njezini rekordi, ciljevi i zabrane samo za čitanje, dijagnoza; (4) HR/EN. Nema migracije ni native promjene.
+- Cijeli Jest prolazi i uz sat pomaknut na 31. 12., 1. 1., 3. 1. (tjedan 53) i 28. 3. (DST).
 
 ## 2026-11-21 · Borna: migracije i deploy gotovi (chat)
 - Odgovor na 84 i 77 (Borna, chat 2026-11-21): na Macu primijenjeno svih 7 remote migracija (`db push`, dry-run prije i poslije), deployani `plan-day`, `parse-input`, `write-report`; `ANTHROPIC_API_KEY` postoji. Claude provjerio preko Supabase MCP-a (samo čitanje): remote ima 14 migracija do `20261119030000_income`, sve 3 funkcije `ACTIVE`, verzija 2.
@@ -13,6 +14,7 @@ Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu
 - iOS dev build radi na simulatoru (iPhone 17 Pro): Profil, orb-plamen, rang, teme OK; Zdravlje uključeno. Lokalni `.env` s `EXPO_PUBLIC_FEATURE_AUTH=1` (sync smije biti uključen jer je 84 riješeno).
 - Još na uređaju: magic link, stvarni „Složi mi dan“, san iz Healtha. `expo install --check`: 14 Expo paketa ima noviji SDK 58 patch — zaseban PR.
 
+- Sesija 00:43 (2026-12-18, `npm audit fix`; `--force` NE pokretati — vraća Expo na SDK 52) je u arhivi.
 - Sesije 06:43 (2026-12-16, pitanje 96), 21:43 (2026-12-16, Expo 58.1.4) i sesije 2026-11-28 – 2026-12-14 (Expo 58.1.0–58.1.3, widget openURL) su u arhivi.
 - Sesija 15:43 (2026-11-20, nalaz za Android widget — pitanje 95) je u arhivi.
 - Sesija 12:43 (2026-11-20, Android widget u pozadini) je u arhivi.
@@ -21,7 +23,7 @@ Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu
 - Odluke Borne 2026-11-18 (pitanja 75–91), sesije 09:43, 12:43 i 21:43 (2026-11-19) su u arhivi.
 
 ## Stanje
-- `main`: korak 31b (trackeri kalorija i novca, s rezultatom i dijagnozom), korak 31 (Pomoglo/Nije pomoglo + `write-report`), korak 28 (zabrane u planovima s nizom), koraci 25 i 25b (kalendari tjedna/mjeseca za planiranje, ciljevi razdoblja, tjedni zadaci), koraci 0–19, 32, 34b, 36, 37 i 37b (lokalne), 37c, 38, Ž1–Ž10 i Ž12; bedževi (dio 34); orb-plamen bez Skie (dio 33); animacije bez haptike (35); koraci 20–22.
+- `main`: korak 31b (trackeri kalorija i novca, s rezultatom i dijagnozom), korak 31 (Pomoglo/Nije pomoglo + `write-report`), korak 28 (zabrane u planovima s nizom), koraci 25 i 25b (kalendari tjedna/mjeseca za planiranje, ciljevi razdoblja, tjedni zadaci), koraci 0–19, 32, 34b, 36, 37 i 37b (lokalne), 37c, 38, Ž1–Ž10, Ž12 i Ž13; bedževi (dio 34); orb-plamen bez Skie (dio 33); animacije bez haptike (35); koraci 20–22.
 - Remote Supabase `ritam`: 14 migracija (zadnja `20261119030000_income`, 2026-11-21), Edge Functions `parse-input`, `plan-day`, `write-report` deployane. Auth/sync iza `EXPO_PUBLIC_FEATURE_AUTH` (isključeno).
 - Na uređaju neprovjereno: cijeli smjer „Žar“, Profil (orb-plamen, rang, statovi, bedževi, teme), level-up, tjedna, mjesečna i godišnja dijagnoza, magic link, sync s dva uređaja.
 
@@ -33,7 +35,7 @@ Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu
 
 ## Pitanja za Bornu
 Blokiraju rad:
-- **96 Expo SDK 59** (2026-12-16): nadograditi 58 → 59 sad (zaseban HIGH_RISK PR: `npx expo install expo@^59` + `--fix`, CLAUDE.md/AGENTS.md na SDK 59, treba novi iOS/Android dev build) ili pričekati da 59 sazrije (npr. 59.0.5+) i ostati na 58.1.x? Bez odgovora ostajem na 58 i pratim samo SDK 58 patcheve; drugog posla bez Borne nema.
+- **96 Expo SDK 59** (2026-12-16): nadograditi 58 → 59 sad (zaseban HIGH_RISK PR: `npx expo install expo@^59` + `--fix`, CLAUDE.md/AGENTS.md na SDK 59, treba novi iOS/Android dev build) ili pričekati da 59 sazrije (npr. 59.0.5+) i ostati na 58.1.x? Bez odgovora ostajem na 58 i pratim samo SDK 58 patcheve; drugog posla bez Borne nema. *2026-12-18:* 59.0.5 je izašao, ali na npm-u je i dalje `next` (`latest` = 58.1.4).
 - ~~84 remote migracije~~ i ~~77 deploy `plan-day`~~ riješeni 2026-11-21 (Borna).
 - 24 (Google Calendar) čeka OAuth tajne; 41 iOS čeka aktivan Apple račun (App Group).
 

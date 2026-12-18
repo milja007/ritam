@@ -4,6 +4,11 @@ Puni stari dnevnik, premješten iz `docs/PROGRESS.md` radi uštede konteksta. Au
 
 Najnovije na vrhu. Svaka sesija: datum · korak · što je napravljeno · što je sljedeće · problemi/odluke.
 
+## 2026-12-18 · Sesija 00:43 — sigurnosni popravci u lockfileu
+- #1: od 16. 12. samo Codexov `CODEX_APPROVED` za #89 i #90; nema P0/P1, Borninih odgovora ni bug issueja; #83 je Bornin — ne diram ga. Expo 58.1.4 je i dalje najnoviji SDK 58 (59.0.3 je `next`).
+- `npm audit fix` (samo `package-lock.json`, unutar postojećih raspona): `cross-spawn` 7.1.2 (kritično, samo Windows), `ws` 7.5.15 / 8.23.3 (visoko), `terser` 5.51.4, te dev alati `@typescript-eslint` 8.76.0, `glob` 13.0.7, `babel-plugin-istanbul` 8.0.2. Expo/RN paketi nepromijenjeni — ne treba novi dev build.
+- Ostaje samo umjereno: `minimatch` kroz `@expo/fingerprint` i Jest (alati, ne app). `npm audit fix --force` NE pokretati — vratio bi Expo na SDK 52; čeka se Expo.
+
 ## 2026-12-16 · Sesija 21:43 — Expo SDK 58.1.4
 - #1: od jutra ništa novo (nema P0/P1, Borninih odgovora ni bug issueja); #83 je Bornin — ne diram ga.
 - Izašao `expo` 58.1.4 (2026-12-16 19:39 UTC; npm `latest` je i dalje 58.1.4, SDK 59 je samo `next`). `EXPO_OFFLINE=1 npx expo install expo@~58.1.4` + `--fix`: `@expo/ui` ~58.2.0 (minor), `expo-background-task` ~58.0.15, `expo-notifications` ~58.1.12, `expo-router` ~58.1.1, `expo-task-manager` ~58.0.16, `react-native-worklets` 0.13.3, `jest-expo` ~58.0.17. Treba novi dev build (native promjene).
