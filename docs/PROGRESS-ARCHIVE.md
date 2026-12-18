@@ -4,6 +4,12 @@ Puni stari dnevnik, premješten iz `docs/PROGRESS.md` radi uštede konteksta. Au
 
 Najnovije na vrhu. Svaka sesija: datum · korak · što je napravljeno · što je sljedeće · problemi/odluke.
 
+## 2026-12-18 · Sesija 21:43 — Ž13: listanje godina
+- #1: Codex `CODEX_APPROVED` za #91; nema P0/P1, Borninih odgovora ni bug issueja; #83 je Bornin.
+- Nalaz: tab Godina nije imao strelice kao Tjedan i Mjesec, pa bi od 1. 1. 2027. cijela 2026. nestala iz prikaza (dijagnoza od veljače).
+- Plan = napravljeno: (1) `yearNav` / `isYearOpenable` u `src/core/ember/periods.ts` s testovima; (2) strelice i „Ova godina“ na Godini, vidljive tek kad postoji prošla godina s rezultatom; (3) prošla godina: „završena“, njezini rekordi, ciljevi i zabrane samo za čitanje, dijagnoza; (4) HR/EN. Nema migracije ni native promjene.
+- Cijeli Jest prolazi i uz sat pomaknut na 31. 12., 1. 1., 3. 1. (tjedan 53) i 28. 3. (DST).
+
 ## 2026-12-18 · Sesija 00:43 — sigurnosni popravci u lockfileu
 - #1: od 16. 12. samo Codexov `CODEX_APPROVED` za #89 i #90; nema P0/P1, Borninih odgovora ni bug issueja; #83 je Bornin — ne diram ga. Expo 58.1.4 je i dalje najnoviji SDK 58 (59.0.3 je `next`).
 - `npm audit fix` (samo `package-lock.json`, unutar postojećih raspona): `cross-spawn` 7.1.2 (kritično, samo Windows), `ws` 7.5.15 / 8.23.3 (visoko), `terser` 5.51.4, te dev alati `@typescript-eslint` 8.76.0, `glob` 13.0.7, `babel-plugin-istanbul` 8.0.2. Expo/RN paketi nepromijenjeni — ne treba novi dev build.
