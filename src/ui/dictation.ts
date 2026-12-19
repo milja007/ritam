@@ -1,5 +1,5 @@
 import { requireOptionalNativeModule } from 'expo';
-import { useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
 import { appendDictation, dictationProblem, recognitionLocale, voiceLevel, type DictationProblem } from '@/core/voice';
@@ -251,6 +251,18 @@ export function getDictationState(): DictationState {
 
 export function useDictationState(): DictationState {
   return useSyncExternalStore(subscribe, getDictationState, () => IDLE);
+}
+
+/**
+ * Ekran je ispraznio polje dok se još sluša („Dodaj“ u planu) → prestani slušati. Zakašnjeli
+ * rezultat bi inače isti tekst vratio u polje, pa bi se stavka lako dodala dvaput.
+ */
+export function useStopWhenCleared(owner: string, value: string): void {
+  const hadText = useRef(false);
+  useEffect(() => {
+    if (hadText.current && value.length === 0) cancelDictation(owner);
+    hadText.current = value.length > 0;
+  }, [value, owner]);
 }
 
 export function setSpeechModuleForTests(module: SpeechModule | null): void {
