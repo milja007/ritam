@@ -4,6 +4,15 @@ Puni stari dnevnik, premješten iz `docs/PROGRESS.md` radi uštede konteksta. Au
 
 Najnovije na vrhu. Svaka sesija: datum · korak · što je napravljeno · što je sljedeće · problemi/odluke.
 
+## 2026-12-19 · Sesija 18:43 — dvostruki XP s dva uređaja, niz zabrane iza ponoći
+- #1: nema novih Codexovih zahtjeva (#95–#98 čekaju pregled), Borninih odgovora ni bug issueja; #83 je Bornin. Expo `latest` i dalje 58.1.4 (pitanje 96).
+- Plan (bez migracije, paketa i native promjena):
+  1. Ista aktivnost, upit ili san prijavljeni na dva uređaja prije synca donosili su XP dvaput, trajno (`xp_events` nema prirodni ključ) → nakon pulla ostaje jedan, najnoviji zapis po nagradi; isti izbor na svakom uređaju. Popravlja i stare duplikate.
+  2. Ponovno spremanje upita ili sna briše XP tog dana i kad ga je upisao drugi uređaj.
+  3. Između 00:00 i 04:00, dok je jučerašnji upit još otvoren, niz zabrane je padao na 0 → računa se prema danu upita, kao glavni niz.
+  4. Unos trackera nepoznate vrste (novija verzija na drugom uređaju) rušio je rezultat dana i dijagnozu → preskače se, kao u popisu unosa.
+- Uočeno, nije mijenjano: kad oba uređaja u upitu istu aktivnost premjeste na sutra, ostaju dvije kopije; kad jedan zabrani zapiše „Držao“, a drugi kasnije „Prekršio“, XP prvog ostaje.
+
 ## 2026-12-19 · Sesija 15:43 — dijagnoze: dva uređaja, viđeno, svježi podaci
 - #1: nema novih Codexovih zahtjeva (#95 i #96 čekaju pregled), Borninih odgovora ni bug issueja; #83 je Bornin. Expo `latest` i dalje 58.1.4 (pitanje 96).
 - Plan (bez migracije, paketa i native promjena), dva PR-a:

@@ -9,6 +9,9 @@ import type { Row, SyncTable } from '@/core/sync';
 import type { RitamDb } from './db';
 import {
   createBlock,
+  createRule,
+  listRules,
+  type RuleInput,
   createGoal,
   addTrackerEntry,
   createTask,
@@ -32,7 +35,7 @@ import {
   updateBlock,
   type SettingsInput,
 } from './repos';
-import { AccountMismatchError, PULL_PAGE, queueSize, readQueue, syncOnce, type PullCursor, type RemoteStore, type Tombstone } from './sync';
+import { AccountMismatchError, PULL_PAGE, queueSize, readQueue, syncOnce, type PullCursor, type RemoteChange, type RemoteStore, type Tombstone } from './sync';
 import { checkinItems, checkins, reports, xpEvents } from './schema';
 import { createTestDb, testDeps } from './testing/test-db';
 
@@ -494,13 +497,13 @@ describe('syncOnce', () => {
     expect(remote.rows('settings').map((row) => row.id)).toEqual(['settings-remote']);
   });
 
-  it('postavke: noviji lokalni red zamjenjuje remote red (stari se briše)', async () => {
+  it('postavke nastale prije onih na računu: novije ostaju, stari remote red se briše', async () => {
     const { db, remote } = await setup();
     remote.put('settings', {
       id: 'settings-remote',
       user_id: UID,
-      created_at: '2026-11-11T06:00:00+00:00',
-      updated_at: '2026-11-11T06:00:00+00:00',
+      created_at: '2026-11-11T08:00:00+00:00',
+      updated_at: '2026-11-11T08:00:00+00:00',
       language: 'en',
       wake_time: '07:00',
       weekend_wake_time: null,
@@ -518,11 +521,114 @@ describe('syncOnce', () => {
       score_rules: false,
       score_sleep: false,
     });
-    const local = await saveSettings(db, LOCAL, { ...settingsInput, theme: 'light' }, testDeps('2026-11-11T07:00:00.000Z'));
+    await saveSettings(db, LOCAL, settingsInput, testDeps('2026-11-11T07:00:00.000Z'));
+    const local = await saveSettings(db, LOCAL, { ...settingsInput, theme: 'light' }, testDeps('2026-11-11T09:00:00.000Z'));
 
     await syncOnce(db, remote, ids);
     expect((await getSettings(db, LOCAL))?.theme).toBe('light');
     expect(remote.rows('settings').map((row) => row.id)).toEqual([local.id]);
+  });
+
+  describe('prva prijava na novom uređaju (onboarding je već ispunjen)', () => {
+    const tuned: SettingsInput = { ...settingsInput, trackCalories: true, calorieGoal: 2200, colorTheme: 'violet' };
+    const rule = (title: string, scope: Pick<RuleInput, 'period' | 'periodStart'> = { period: null, periodStart: null }): RuleInput => ({
+      title,
+      icon: null,
+      activeDays: [0, 1, 2, 3, 4, 5, 6],
+      activeHours: null,
+      why: 'San',
+      weight: 2,
+      ...scope,
+    });
+    /** Id-evi jedinstveni po uređaju. */
+    const deps = (device: string, start: string) => {
+      const base = testDeps(start);
+      return { ...base, newId: () => `${device}-${base.newId()}` };
+    };
+
+    /** Stari uređaj s podešenim postavkama, zabranom i XP-om, već na računu. */
+    async function oldDevice(remote: FakeRemote) {
+      const { db } = await setup();
+      const old = deps('old', '2026-11-01T08:00:00.000Z');
+      await saveSettings(db, LOCAL, tuned, old);
+      await createRule(db, LOCAL, rule('Bez mobitela u krevetu'), old);
+      const block = await createBlock(db, LOCAL, blockInput, old);
+      setBlockStatus(db, LOCAL, block.id, 'done', old);
+      await syncOnce(db, remote, ids);
+      return db;
+    }
+
+    it('postavke računa ostaju na oba uređaja i na poslužitelju', async () => {
+      const { db, remote } = await setup();
+      const first = await oldDevice(remote);
+      await saveSettings(db, LOCAL, settingsInput, deps('new', '2026-12-19T08:00:00.000Z'));
+
+      await syncOnce(db, remote, ids);
+      await syncOnce(first, remote, ids);
+
+      expect(await getSettings(db, LOCAL)).toMatchObject(tuned);
+      expect(await getSettings(first, LOCAL)).toMatchObject(tuned);
+      expect(remote.rows('settings')).toHaveLength(1);
+      expect(countQueue(db)).toBe(0);
+
+      // Kasnija promjena na novom uređaju vrijedi kao i dosad.
+      await saveSettings(db, LOCAL, { ...tuned, calorieGoal: 1900 }, deps('new', '2026-12-19T09:00:00.000Z'));
+      await syncOnce(db, remote, ids);
+      await syncOnce(first, remote, ids);
+      expect((await getSettings(first, LOCAL))?.calorieGoal).toBe(1900);
+    });
+
+    it('vrijedi i kad prvi prolaz pukne prije čitanja postavki', async () => {
+      const { db, remote } = await setup();
+      await oldDevice(remote);
+      await saveSettings(db, LOCAL, settingsInput, deps('new', '2026-12-19T08:00:00.000Z'));
+      remote.beforeFetch('settings', () => {
+        throw new Error('network');
+      });
+
+      await expect(syncOnce(db, remote, ids)).rejects.toThrow('network');
+      await syncOnce(db, remote, ids);
+      expect(await getSettings(db, LOCAL)).toMatchObject(tuned);
+    });
+
+    it('ista stalna zabrana iz onboardinga se ne udvaja, nova i ona iz plana ostaju', async () => {
+      const { db, remote } = await setup();
+      await oldDevice(remote);
+      const fresh = deps('new', '2026-12-19T08:00:00.000Z');
+      await createRule(db, LOCAL, rule('bez  mobitela u krevetu '), fresh);
+      await createRule(db, LOCAL, rule('Bez šećera'), fresh);
+      await createRule(db, LOCAL, rule('Bez mobitela u krevetu', { period: 'month', periodStart: '2026-12-01' }), fresh);
+
+      await syncOnce(db, remote, ids);
+
+      const local = await listRules(db, LOCAL);
+      expect(local.map((item) => [item.title, item.period])).toEqual([
+        ['Bez mobitela u krevetu', null],
+        ['Bez šećera', null],
+        ['Bez mobitela u krevetu', 'month'],
+      ]);
+      expect(remote.rows('rules')).toHaveLength(3);
+    });
+
+    it('povijest XP-a javlja se kao prvi pull, kasnije promjene ne; i kad prolaz poslije pukne', async () => {
+      const { db, remote } = await setup();
+      const first = await oldDevice(remote);
+      const changes: RemoteChange[] = [];
+      const record = (change: RemoteChange) => void changes.push(change);
+      remote.beforeFetch('reports', () => {
+        throw new Error('network');
+      });
+      await expect(syncOnce(db, remote, ids, undefined, record)).rejects.toThrow('network');
+      expect(changes).toContainEqual({ table: 'xp_events', firstPull: true });
+
+      changes.length = 0;
+      const later = deps('old-2', '2026-12-19T10:00:00.000Z');
+      const block = await createBlock(first, LOCAL, { ...blockInput, date: '2026-12-19' }, later);
+      setBlockStatus(first, LOCAL, block.id, 'done', later);
+      await syncOnce(first, remote, ids);
+      await syncOnce(db, remote, ids, undefined, record);
+      expect(changes.filter((change) => change.table === 'xp_events')).toEqual([{ table: 'xp_events', firstPull: false }]);
+    });
   });
 
   it('greška poslužitelja ostavlja red netaknut za sljedeći pokušaj', async () => {
