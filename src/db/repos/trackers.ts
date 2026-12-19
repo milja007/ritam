@@ -9,10 +9,15 @@ import { defaultRepoDeps, type RepoDeps } from './deps';
 export type TrackerEntryInput = { date: string; kind: TrackerKind; amount: number; note: string };
 
 /**
- * Unosi trackera korisnika za dane `from`–`to` (uključivo), redom dana pa unosa. Red koji ova
- * verzija appa ne razumije (npr. nova vrsta unosa sinkronizirana s novije verzije na drugom
- * uređaju) preskače se umjesto da sruši ekran.
+ * Redak → unos (niz od 0 ili 1, za `flatMap`). Red koji ova verzija appa ne razumije (npr. nova
+ * vrsta unosa sinkronizirana s novije verzije na drugom uređaju) preskače se umjesto da sruši ekran.
  */
+export function parseTrackerEntry(row: typeof trackerEntries.$inferSelect): TrackerEntry[] {
+  const parsed = trackerEntrySchema.safeParse(row);
+  return parsed.success ? [parsed.data] : [];
+}
+
+/** Unosi trackera korisnika za dane `from`–`to` (uključivo), redom dana pa unosa. */
 export function listTrackerEntries(db: RitamDb, userId: string, from: string, to: string): TrackerEntry[] {
   return db
     .select()
@@ -20,10 +25,7 @@ export function listTrackerEntries(db: RitamDb, userId: string, from: string, to
     .where(and(eq(trackerEntries.userId, userId), gte(trackerEntries.date, from), lte(trackerEntries.date, to)))
     .orderBy(asc(trackerEntries.date), asc(trackerEntries.createdAt), asc(trackerEntries.id))
     .all()
-    .flatMap((row) => {
-      const parsed = trackerEntrySchema.safeParse(row);
-      return parsed.success ? [parsed.data] : [];
-    });
+    .flatMap(parseTrackerEntry);
 }
 
 /**

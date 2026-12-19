@@ -8,7 +8,6 @@ import {
   scheduleBlockSchema,
   selectedScoreAreas,
   settingsSchema,
-  trackerEntrySchema,
   type LocalDate,
 } from '@/core/domain';
 import { isEveningCheckinComplete, mainStreak } from '@/core/gamification';
@@ -17,6 +16,7 @@ import { trackerDay } from '@/core/trackers';
 
 import type { RitamDb } from '../db';
 import { checkins, ruleLogs, rules, scheduleBlocks, settings, trackerEntries } from '../schema';
+import { parseTrackerEntry } from './trackers';
 
 export type DayScoreHistory = {
   /** Ocijenjeni dani uzlazno (dani bez ijednog dijela rezultata se izostavljaju). */
@@ -93,7 +93,7 @@ export function listDayScores(db: RitamDb, userId: string, through: LocalDate): 
         .from(trackerEntries)
         .where(eq(trackerEntries.userId, userId))
         .all()
-        .map((row) => trackerEntrySchema.parse(row))
+        .flatMap(parseTrackerEntry)
         .filter((entry) => dates.has(entry.date)),
     );
     const settingsRow = tx.select().from(settings).where(eq(settings.userId, userId)).get();

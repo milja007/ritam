@@ -6,7 +6,7 @@ import { ZodError } from 'zod';
 
 import { createDefaultDraft, toSettingsInput } from '@/core/onboarding';
 
-import { addTrackerEntry, deleteTrackerEntry, getSettings, listTrackerEntries, saveSettings } from './repos';
+import { addTrackerEntry, deleteTrackerEntry, generateDayReport, getSettings, listDayScores, listTrackerEntries, saveSettings } from './repos';
 import { trackerEntries } from './schema';
 import { readQueue } from './sync';
 import { createTestDb, testDeps } from './testing/test-db';
@@ -66,6 +66,9 @@ describe('trackeri (repo, korak 31b)', () => {
       })
       .run();
     expect(listTrackerEntries(db, USER, '2026-11-18', '2026-11-18').map((entry) => entry.kind)).toEqual(['money']);
+    // Ni rezultat dana ni dijagnoza ne smiju pasti zbog tog retka.
+    expect(() => listDayScores(db, USER, '2026-11-18')).not.toThrow();
+    expect(() => generateDayReport(db, USER, '2026-11-18', deps)).not.toThrow();
   });
 
   it('neispravan unos se ne zapisuje', async () => {
