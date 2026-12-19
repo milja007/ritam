@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { contentKey, isDailyTriggerId, morningSummary, triggerIdWithContent } from '.';
+import { contentKey, isDailyTriggerId, morningSummary, notificationKey, triggerIdWithContent } from '.';
 
 type B = Parameters<typeof morningSummary>[0][number];
 
@@ -48,5 +48,20 @@ describe('contentKey', () => {
     const id = triggerIdWithContent('morning:2026-11-12@07:00', contentKey('x'));
     expect(isDailyTriggerId(id)).toBe(true);
     expect(isDailyTriggerId('morning:2026-11-12@07:00#')).toBe(false);
+  });
+});
+
+describe('notificationKey', () => {
+  const text = { title: 'Jutro', body: 'Danas 3 bloka' };
+  // 07:00 u Zagrebu i 07:00 u Londonu: isto lokalno vrijeme, drugi trenutak (put u drugu zonu).
+  const zagreb = new Date('2026-12-21T06:00:00.000Z');
+  const london = new Date('2026-12-21T07:00:00.000Z');
+
+  it('ovisi o naslovu, tijelu i trenutku okidanja', () => {
+    const key = notificationKey(text, zagreb);
+    expect(notificationKey({ ...text }, new Date(zagreb))).toBe(key);
+    expect(notificationKey({ ...text, title: 'Morning' }, zagreb)).not.toBe(key);
+    expect(notificationKey({ ...text, body: 'Danas 4 bloka' }, zagreb)).not.toBe(key);
+    expect(notificationKey(text, london)).not.toBe(key);
   });
 });

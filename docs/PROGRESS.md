@@ -2,11 +2,11 @@
 
 Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu u `docs/PROGRESS-ARCHIVE.md` (sesije ga ne čitaju, osim `grep` za konkretan detalj).
 
-## 2026-12-19 · Sesija 00:43 — sync: utrke dvaju uređaja
-- #1: nema otvorenih zahtjeva, Borninih odgovora ni bug issueja; #92 još bez Codexova pregleda. Expo: `latest` je i dalje 58.1.4, 59.0.5 je `next` (pitanje 96).
-- Nalaz (pregled `src/db/sync` jer sync od 2026-11-21 smije biti uključen): (1) stavka čiji dan drugi uređaj pošalje usred našeg pulla preskočila se, a kursor otišao dalje → nikad ne bi stigla; (2) push starijeg retka odmah nakon tuđeg novijeg ostavljao je uređaje trajno različitima.
-- Plan = napravljeno: (1) kursor stoji ispred prvog retka bez roditelja; (2) lokalni redak noviji od poslužiteljevog a izvan reda šalje se ponovno; (3) testovi s drugim uređajem usred pulla. Bez migracije.
-- Ostaje rub: brisanje na jednom uređaju u istom trenutku kad drugi šalje isti redak može ga vratiti (ništa se ne gubi). Uvjet na poslužitelju („samo noviji“) tražio bi migraciju.
+## 2026-12-19 · Sesija 06:43 — obavijesti sa zastarjelim tekstom ili satom
+- #1: nema otvorenih zahtjeva, Borninih odgovora ni bug issueja; #92 i #93 još bez Codexova pregleda. Expo: `latest` je i dalje 58.1.4 (pitanje 96).
+- Nalaz: id zakazane obavijesti nosio je samo lokalni dan i sat, pa je nakon promjene naziva ili kraja aktivnosti podsjetnik stizao sa starim tekstom, nakon promjene jezika do 7 dana na starom jeziku, a nakon puta u drugu vremensku zonu u krivi sat (okidač je apsolutni trenutak na iOS-u i Androidu).
+- Napravljeno: id nosi ključ teksta i trenutka (`notificationKey`), pa usklađivanje takve obavijesti zakaže ponovo; stari id-jevi bez ključa zamijene se pri prvom otvaranju. Bez migracije, paketa i native promjena.
+- Ostaje: već odgođeni podsjetnik (15 min) zadržava stari naziv; u drugoj zoni obavijesti se usklade tek kad se app otvori.
 
 ## 2026-11-21 · Borna: migracije i deploy gotovi (chat)
 - Odgovor na 84 i 77 (Borna, chat 2026-11-21): na Macu primijenjeno svih 7 remote migracija (`db push`, dry-run prije i poslije), deployani `plan-day`, `parse-input`, `write-report`; `ANTHROPIC_API_KEY` postoji. Claude provjerio preko Supabase MCP-a (samo čitanje): remote ima 14 migracija do `20261119030000_income`, sve 3 funkcije `ACTIVE`, verzija 2.
@@ -14,6 +14,7 @@ Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu
 - iOS dev build radi na simulatoru (iPhone 17 Pro): Profil, orb-plamen, rang, teme OK; Zdravlje uključeno. Lokalni `.env` s `EXPO_PUBLIC_FEATURE_AUTH=1` (sync smije biti uključen jer je 84 riješeno).
 - Još na uređaju: magic link, stvarni „Složi mi dan“, san iz Healtha. `expo install --check`: 14 Expo paketa ima noviji SDK 58 patch — zaseban PR.
 
+- Sesija 00:43 (2026-12-19, utrke dvaju uređaja u syncu) je u arhivi.
 - Sesija 21:43 (2026-12-18, Ž13 listanje godina) je u arhivi.
 - Sesija 00:43 (2026-12-18, `npm audit fix`; `--force` NE pokretati — vraća Expo na SDK 52) je u arhivi.
 - Sesije 06:43 (2026-12-16, pitanje 96), 21:43 (2026-12-16, Expo 58.1.4) i sesije 2026-11-28 – 2026-12-14 (Expo 58.1.0–58.1.3, widget openURL) su u arhivi.
