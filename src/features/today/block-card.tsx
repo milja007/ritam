@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { BlockStatus, ScheduleBlock } from '@/core/domain';
 import { railColors, railLine, railState } from '@/core/ember';
-import { blockActions, isCancelled, type BlockPhase } from '@/core/schedule';
+import { blockActions, isInactive, type BlockPhase } from '@/core/schedule';
 import { radius, spacing } from '@/core/theme';
 import { Orb, RailDot, RailLineView } from '@/ui/ember';
 import { DoneFlare } from '@/ui/flare';
@@ -47,7 +47,9 @@ export function BlockCard({
 }: BlockCardProps) {
   const { t } = useTranslation();
   const { colors, scheme, flame: palette } = useAppTheme();
-  const cancelled = isCancelled(block) && phase !== 'past';
+  const moved = block.status === 'moved';
+  const cancelled = isInactive(block) && phase !== 'past';
+  const statusLabel = moved ? t('today.status.moved') : cancelled ? t('today.status.cancelled') : null;
   const reportable = blockActions(block, phase).report.length > 1;
   const settled = block.status !== 'planned';
   const dimmed = cancelled || (phase === 'past' && settled) || block.kind === 'sleep';
@@ -86,6 +88,7 @@ export function BlockCard({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('today.editBlockLabel', { title: block.title, time })}
+          accessibilityValue={statusLabel !== null ? { text: statusLabel } : undefined}
           accessibilityHint={t('today.blockHint')}
           onPress={onPress}
           style={({ pressed }) => [
@@ -102,9 +105,9 @@ export function BlockCard({
               style={[styles.title, cancelled ? styles.struck : null]}>
               {block.title}
             </Text>
-            {cancelled ? (
+            {statusLabel !== null ? (
               <Text variant="caption" tone="textMuted">
-                {t('today.status.cancelled')}
+                {statusLabel}
               </Text>
             ) : null}
           </View>

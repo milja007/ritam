@@ -40,6 +40,7 @@ describe('widgetProps', () => {
         block('Trening', '07:30', '08:30', { status: 'done' }),
         block('Posao', '09:00', '17:00'),
         block('Kava', '10:00', '10:30', { status: 'skipped' }),
+        block('Premješteno', '09:10', '09:40', { status: 'moved' }),
         block('Učenje', '18:00', '19:00'),
       ]),
       9 * 3600 + 15 * 60,

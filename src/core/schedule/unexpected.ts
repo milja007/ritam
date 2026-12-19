@@ -5,7 +5,7 @@
  */
 import type { ScheduleBlock } from '../domain';
 import { formatClock, MINUTES_PER_DAY } from '../time/clock';
-import { blockRange } from './timeline';
+import { blockRange, isInactive } from './timeline';
 
 /** Koliko dugo traje ono što je iskrslo: minute ili do kraja dana. */
 export const UNEXPECTED_DURATIONS = [15, 30, 60, 120, 'rest'] as const;
@@ -44,9 +44,6 @@ export function unexpectedWindow(nowMinutes: number, duration: UnexpectedDuratio
 /** Može li blok biti pogođen: planiran (bez ishoda), nije san. */
 const isMovable = (block: PlanBlock) => block.kind !== 'sleep' && block.status === 'planned';
 
-/** Zauzima li blok vrijeme na timelineu (otkazani ne zauzimaju). */
-const occupies = (block: PlanBlock) => block.status !== 'skipped' && block.status !== 'moved';
-
 /**
  * Pogođeni blokovi i „kasnije danas“ za svaki: planirani blokovi (osim sna) koji se preklapaju s
  * prozorom, uključujući onaj koji upravo traje. Termini za kasnije danas se dijele redom (prvi
@@ -69,7 +66,7 @@ export function planUnexpected<T extends PlanBlock>(
     .sort((a, b) => a.range.start - b.range.start || a.range.end - b.range.end);
   const affectedIds = new Set(affected.map(({ block }) => block.id));
   const busy = ranged
-    .filter(({ block }) => !affectedIds.has(block.id) && occupies(block))
+    .filter(({ block }) => !affectedIds.has(block.id) && !isInactive(block))
     .map(({ range }) => range);
 
   const result: AffectedBlock<T>[] = [];

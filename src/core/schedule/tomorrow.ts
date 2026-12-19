@@ -17,12 +17,13 @@ import {
   type BlockDraftInput,
 } from './block-draft';
 import { DAY_PART_START, parsePlanEntry, type PlanEntry } from './plan-entry';
+import { isInactive } from './timeline';
 import { nextFreeSlotFrom } from './today-plan';
 
 /** Prvi blok sutra počinje najranije ovoliko nakon buđenja. */
 export const PLAN_START_AFTER_WAKE_MINUTES = 30;
 
-type Occupied = Pick<ScheduleBlock, 'start' | 'end' | 'kind'>;
+type Occupied = Pick<ScheduleBlock, 'start' | 'end' | 'kind'> & Partial<Pick<ScheduleBlock, 'status'>>;
 
 const clock = (minutes: number): string => formatClock(minutes) ?? '00:00';
 const roundUpToStep = (minutes: number) => Math.ceil(minutes / BLOCK_STEP_MINUTES) * BLOCK_STEP_MINUTES;
@@ -40,7 +41,7 @@ export function planStartMinutes(wakeTime: string): number {
 
 /**
  * Sljedeći slobodni termin zadanog trajanja: iza zadnjeg bloka (sutrašnji + već dodani), ne prije
- * buđenja, unutar dana (kraj najkasnije 23:59). San i blokovi preko ponoći se ne gledaju.
+ * buđenja, unutar dana (kraj najkasnije 23:59). San, otkazani, premješteni i blokovi preko ponoći se ne gledaju.
  */
 export function nextFreeSlot(
   occupied: readonly Occupied[],
@@ -49,7 +50,7 @@ export function nextFreeSlot(
 ): { start: string; end: string } {
   let start = planStartMinutes(wakeTime);
   for (const block of occupied) {
-    if (block.kind === 'sleep') continue;
+    if (block.kind === 'sleep' || isInactive(block)) continue;
     const blockStart = parseClock(block.start);
     const blockEnd = parseClock(block.end);
     if (blockStart === null || blockEnd === null || blockEnd <= blockStart) continue;

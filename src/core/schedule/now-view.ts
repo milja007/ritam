@@ -3,7 +3,7 @@
  * (u sekundama) i koje akcije smije koji blok. Čista logika: bez React importa.
  */
 import type { BlockStatus, ScheduleBlock } from '../domain';
-import { blockPhase, blockRange, type BlockPhase } from './timeline';
+import { blockPhase, blockRange, isInactive, type BlockPhase } from './timeline';
 
 export const SECONDS_PER_DAY = 24 * 60 * 60;
 
@@ -12,7 +12,7 @@ type ViewBlock = Pick<ScheduleBlock, 'id' | 'start' | 'end' | 'kind' | 'status'>
 export type DaySchedule<B extends ViewBlock> = {
   /** Aktivnost koja traje sada (san se ne računa), ili `null` ("slobodno"). */
   current: B | null;
-  /** Sljedeća aktivnost koja još nije počela (bez sna i otkazanih), ili `null`. */
+  /** Sljedeća aktivnost koja još nije počela (bez sna, otkazanih i premještenih), ili `null`. */
   next: B | null;
   /** Blokovi koji su završili (bez sna), po početku. */
   past: B[];
@@ -31,7 +31,7 @@ export function secondsOfDay(date: Date): number {
   return date.getHours() * 3600 + date.getMinutes() * 60 + date.getSeconds();
 }
 
-/** Otkazan blok (Otkaži = `skipped`) ne traje i ne dolazi. */
+/** Otkazan blok (Otkaži = `skipped`); može se vratiti u plan. Za „ne traje i ne dolazi“ vidi `isInactive`. */
 export function isCancelled(block: Pick<ScheduleBlock, 'status'>): boolean {
   return block.status === 'skipped';
 }
@@ -42,8 +42,8 @@ function startOf(block: ViewBlock): number {
 
 /**
  * Podjela dana prema `nowSeconds` (sekunde od ponoći). Ako se aktivnosti preklapaju,
- * trenutna je ona koja je počela kasnije (kao `currentBlockId`). Otkazane ne mogu biti
- * trenutne ni sljedeće, ali ostaju na rasporedu (prekrižene).
+ * trenutna je ona koja je počela kasnije (kao `currentBlockId`). Otkazane i premještene
+ * ne mogu biti trenutne ni sljedeće, ali ostaju na rasporedu (prekrižene).
  */
 export function daySchedule<B extends ViewBlock>(blocks: readonly B[], nowSeconds: number): DaySchedule<B> {
   const nowMinutes = Math.floor(nowSeconds / 60);
@@ -51,7 +51,7 @@ export function daySchedule<B extends ViewBlock>(blocks: readonly B[], nowSecond
 
   let current: B | null = null;
   for (const block of sorted) {
-    if (block.kind === 'sleep' || isCancelled(block)) continue;
+    if (block.kind === 'sleep' || isInactive(block)) continue;
     if (blockPhase(block, nowMinutes) === 'current') current = block; // kasniji početak pobjeđuje
   }
 
@@ -70,7 +70,7 @@ export function daySchedule<B extends ViewBlock>(blocks: readonly B[], nowSecond
   const next =
     upcoming.find(
       (block) =>
-        block.kind !== 'sleep' && !isCancelled(block) && blockPhase(block, nowMinutes) === 'upcoming',
+        block.kind !== 'sleep' && !isInactive(block) && blockPhase(block, nowMinutes) === 'upcoming',
     ) ?? null;
 
   const range = current ? blockRange(current) : null;
@@ -110,16 +110,23 @@ export type BlockActions = {
   report: readonly BlockStatus[];
 };
 
-/** Koje akcije smije blok u danoj fazi. San nema akcija (osim uređivanja). */
-export function blockActions(block: Pick<ScheduleBlock, 'kind'>, phase: BlockPhase): BlockActions {
+/**
+ * Koje akcije smije blok u danoj fazi. San nema akcija (osim uređivanja). Premješteni se ne otkazuje
+ * ni ne vraća u plan — njegova kopija već stoji na novom danu, pa bi „Vrati“ napravio duplikat.
+ */
+export function blockActions(
+  block: Pick<ScheduleBlock, 'kind'> & Partial<Pick<ScheduleBlock, 'status'>>,
+  phase: BlockPhase,
+): BlockActions {
   if (block.kind === 'sleep') return { comment: false, cancel: false, report: [] };
+  const cancel = block.status !== 'moved';
   switch (phase) {
     case 'past':
       return { comment: true, cancel: false, report: ['done', 'partial', 'skipped'] };
     case 'current':
-      return { comment: true, cancel: true, report: ['done'] };
+      return { comment: true, cancel, report: ['done'] };
     case 'upcoming':
-      return { comment: false, cancel: true, report: [] };
+      return { comment: false, cancel, report: [] };
   }
 }
 

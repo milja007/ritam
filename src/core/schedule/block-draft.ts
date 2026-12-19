@@ -4,6 +4,7 @@
  */
 import { scheduleBlockSchema, type BlockKind, type LocalDate, type ScheduleBlock } from '../domain';
 import { formatClock, MINUTES_PER_DAY, parseClock } from '../time/clock';
+import { isInactive } from './timeline';
 
 /** Tipovi koje korisnik bira ručno (kalendar, san i "iskrslo" dolaze iz drugih tokova). */
 export const MANUAL_BLOCK_KINDS = ['task', 'fixed'] as const satisfies readonly BlockKind[];
@@ -45,16 +46,16 @@ function wraps(draft: Pick<BlockDraft, 'start' | 'end' | 'kind'>): boolean {
 }
 
 /**
- * Prijedlog novog bloka: počinje kad završi zadnji blok (ako je to poslije sada),
+ * Prijedlog novog bloka: počinje kad završi zadnji aktivni blok (ako je to poslije sada),
  * inače na prvih punih 15 min od sada; traje 1 h i ne prelazi kraj dana.
  */
 export function newBlockDraft(
-  blocks: readonly Pick<ScheduleBlock, 'start' | 'end' | 'kind'>[],
+  blocks: readonly (Pick<ScheduleBlock, 'start' | 'end' | 'kind'> & Partial<Pick<ScheduleBlock, 'status'>>)[],
   nowMinutes: number,
 ): BlockDraft {
   let start = Math.ceil(nowMinutes / BLOCK_STEP_MINUTES) * BLOCK_STEP_MINUTES;
   for (const block of blocks) {
-    if (wraps(block)) continue;
+    if (wraps(block) || isInactive(block)) continue;
     const end = parseClock(block.end);
     if (end !== null && end > start) start = end;
   }

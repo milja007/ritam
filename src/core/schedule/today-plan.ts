@@ -10,6 +10,7 @@ import { addDays } from '../time/local-date';
 import { isBlockDraftValid, LAST_END, type BlockDraft } from './block-draft';
 import { pickKey } from './learned-picks';
 import { DAY_PART_START, DAY_PARTS, parsePlanEntry, type DayPart } from './plan-entry';
+import { isInactive } from './timeline';
 
 /** Plan za danas počinje na sljedećoj granici od ovoliko minuta. */
 export const TODAY_PLAN_STEP_MINUTES = 5;
@@ -25,7 +26,7 @@ export const TODAY_PLAN_GRACE_MINUTES = 10;
 /** Prije ovog sata dan još pripada jučer (kao večernji upit) — plan se ne otvara sam. */
 export const TODAY_PLAN_AUTO_OPEN_FROM_MINUTES = 4 * 60;
 
-type Timed = Pick<ScheduleBlock, 'start' | 'end' | 'kind'>;
+type Timed = Pick<ScheduleBlock, 'start' | 'end' | 'kind'> & Partial<Pick<ScheduleBlock, 'status'>>;
 type HistoryBlock = Pick<ScheduleBlock, 'date' | 'title' | 'start' | 'end' | 'kind' | 'status'>;
 
 const clock = (minutes: number): string => formatClock(minutes) ?? '00:00';
@@ -49,11 +50,11 @@ export function todayPlanStart(nowMinutes: number): number {
   return Math.ceil(Math.max(0, nowMinutes) / step) * step;
 }
 
-/** Zauzeti rasponi istog dana (san i blokovi preko ponoći se ne gledaju), poredani po početku. */
+/** Zauzeti rasponi istog dana (san, otkazani, premješteni i blokovi preko ponoći se ne gledaju), po početku. */
 function busyRanges(occupied: readonly Timed[]): { start: number; end: number }[] {
   const ranges: { start: number; end: number }[] = [];
   for (const block of occupied) {
-    if (block.kind === 'sleep') continue;
+    if (block.kind === 'sleep' || isInactive(block)) continue;
     const start = parseClock(block.start);
     const end = parseClock(block.end);
     if (start === null || end === null || end <= start) continue;

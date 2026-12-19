@@ -8,9 +8,10 @@ import type { ScheduleBlock } from '../domain';
 import { formatClock, parseClock } from '../time/clock';
 import { LAST_END, type BlockDraft } from './block-draft';
 import type { DayPriority, PlanAnswer, PlanContext, PlanDayRequest, PlanDayResponse, PlannedBlock } from './edge-types';
+import { isInactive } from './timeline';
 import { planStartMinutes } from './tomorrow';
 
-type Occupied = Pick<ScheduleBlock, 'start' | 'end' | 'kind'>;
+type Occupied = Pick<ScheduleBlock, 'start' | 'end' | 'kind'> & Partial<Pick<ScheduleBlock, 'status'>>;
 
 /** Stavka popisa: nacrt i je li vrijeme izričito zadano (tipkano vrijeme, naučeni termin, uređivač). */
 export type PlanItem = { draft: BlockDraft; pinned: boolean };
@@ -36,7 +37,7 @@ function intervalOf(block: { start: string; end: string }): Interval | null {
 
 /**
  * Slobodni prozori sutra: od buđenja + 30 min (kao slaganje termina) do odlaska u krevet, bez
- * postojećih blokova (san i blokovi preko ponoći se ne gledaju). Krevet poslije ponoći ili
+ * postojećih blokova (san, otkazani, premješteni i blokovi preko ponoći se ne gledaju). Krevet poslije ponoći ili
  * neispravan → kraj dana. Prozori kraći od 15 min otpadaju; najviše 12.
  */
 export function freeWindows(
@@ -48,7 +49,7 @@ export function freeWindows(
   const bed = bedtime === null ? null : parseClock(bedtime);
   const to = bed !== null && bed > from ? bed : LAST_END;
   const busy = existing
-    .filter((block) => block.kind !== 'sleep')
+    .filter((block) => block.kind !== 'sleep' && !isInactive(block))
     .map(intervalOf)
     .filter((interval): interval is Interval => interval !== null)
     .sort((a, b) => a.start - b.start);

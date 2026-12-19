@@ -8,8 +8,8 @@
  */
 import type { ScheduleBlock } from '../domain';
 import { emberColor, emberLevel, type EmberLevel } from '../ember';
-import { daySchedule, isCancelled } from '../schedule/now-view';
-import { blockRange } from '../schedule/timeline';
+import { daySchedule } from '../schedule/now-view';
+import { blockRange, isInactive } from '../schedule/timeline';
 import { DEFAULT_COLOR_THEME, flamePalettes, palette, type FlamePalette } from '../theme';
 
 export type WidgetBlock = Pick<ScheduleBlock, 'id' | 'title' | 'start' | 'end' | 'kind' | 'status'>;
@@ -97,7 +97,7 @@ function colors(level: EmberLevel, scheme: 'light' | 'dark', flame: FlamePalette
 }
 
 function countable(block: WidgetBlock): boolean {
-  return block.kind !== 'sleep' && !isCancelled(block);
+  return block.kind !== 'sleep' && !isInactive(block);
 }
 
 /** Zapis widgeta za trenutak `nowSeconds` (sekunde od ponoći) dana `input.date`. */

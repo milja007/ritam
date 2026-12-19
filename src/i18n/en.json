@@ -212,7 +212,8 @@
       "upcoming": "coming up"
     },
     "status": {
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "moved": "Moved"
     },
     "report": {
       "done": "Done",
