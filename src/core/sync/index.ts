@@ -11,3 +11,4 @@ export {
   type Row,
 } from './rows';
 export { chunk, planPush, type PushPlan, type QueueEntry, type QueueOp } from './queue';
+export { sameJson, stableJson } from './stable-json';

@@ -4,6 +4,15 @@ Puni stari dnevnik, premješten iz `docs/PROGRESS.md` radi uštede konteksta. Au
 
 Najnovije na vrhu. Svaka sesija: datum · korak · što je napravljeno · što je sljedeće · problemi/odluke.
 
+## 2026-12-19 · Sesija 12:43 — termini tjednih zadataka, osvježavanje nakon synca
+- #1: nema novih Codexovih zahtjeva (#95 čeka pregled), Borninih odgovora ni bug issueja; #83 je Bornin. Expo `latest` i dalje 58.1.4 (pitanje 96).
+- Nalazi i plan = napravljeno (bez migracije, paketa i native promjena):
+  1. „Predloži termine“ usred tjedna nije brojio termine iz prošlih dana: zadatak 3× tjedno, odrađen u pon i sri, u četvrtak je dobio još tri → broje se svi blokovi tjedna, a razmak se računa i od prošlih dana.
+  2. Kad je večerašnji krevet već prošao, prijedlog je nudio termin do 23:59 → danas više nema mjesta (krevet poslije ponoći radi kao prije).
+  3. Ciljevi, tjedni zadaci i zabrane na otvorenom tabu nisu se osvježili kad sync donese promjene → slušaju `useProgressVersion`, kao questovi i san.
+  4. Plan spremljen prije 04:00 (tada je „sutra“ današnji dan) nije osvježio widget → javlja `notifyBlocksChanged`.
+- Uočeno, nije mijenjano: stanje novca oduzima i potrošnju upisanu isti dan prije unosa stanja (tako piše uz polje).
+
 ## 2026-12-19 · Sesija 09:43 — večernji upit sa starim podacima, premještene aktivnosti
 - #1: Codex odobrio #92, #93 i #94 bez nalaza; nema Borninih odgovora ni bug issueja; #83 je Bornin. Expo: `latest` je i dalje 58.1.4 (pitanje 96).
 - Nalazi i plan = napravljeno (bez migracije, paketa i native promjena):

@@ -69,6 +69,7 @@ import {
   type ReportPeriod,
 } from '@/core/domain';
 import { dayScore, weekStart, type ScorePart } from '@/core/progress';
+import { sameJson, stableJson } from '@/core/sync';
 import { addDays } from '@/core/time/local-date';
 import { trackerDay } from '@/core/trackers';
 
@@ -87,8 +88,6 @@ import {
 import type { RitamTx } from './block-xp';
 import { listDayScores } from './day-scores';
 import { defaultRepoDeps, type RepoDeps } from './deps';
-
-const sameJson = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 const reportOf = (userId: string, period: ReportPeriod, periodStart: LocalDate) =>
   and(eq(reports.userId, userId), eq(reports.period, period), eq(reports.periodStart, periodStart));
@@ -232,7 +231,8 @@ export type DayReportResult = { report: Report; diagnosis: DayDiagnosis };
  * Lokalna dijagnoza dana `date` (korak 16): statistika dana i jučer → sekcije → upsert u
  * `reports` (period `day`). Jučer se uspoređuje samo ako je jučerašnji upit ispunjen (inače
  * statusi blokova nisu potvrđeni). Ponovno generiranje (npr. nakon uređivanja upita) osvježi
- * sekcije i statistiku, a povratna informacija (`helpful`, komentar) ostaje.
+ * sekcije i statistiku, a povratna informacija (`helpful`, komentar) ostaje. Bez promjene podataka
+ * ništa ne piše (kao tjedna), pa otvaranje dijagnoze ne stvara promet u syncu.
  */
 export function generateDayReport(
   db: RitamDb,
@@ -273,6 +273,9 @@ export function generateDayReport(
     // Riječi modela (korak 31) ostaju samo dok se činjenice dana nisu promijenile.
     const existingLlm = existing ? parseDayDiagnosis(existing.sections)?.llm : undefined;
     if (existingLlm && sameJson(existing?.stats, { today, yesterday })) diagnosis.llm = existingLlm;
+    if (existing && sameJson(existing.sections, diagnosis) && sameJson(existing.stats, { today, yesterday })) {
+      return { report: reportSchema.parse(existing), diagnosis };
+    }
     const suggestion = diagnosisSuggestion(diagnosis);
     const report = reportSchema.parse({
       id: existing?.id ?? deps.newId(),
@@ -595,7 +598,7 @@ export function generateMonthReport(
           start: row.periodStart,
           suggestion: row.suggestion,
           accepted: row.suggestionAccepted,
-          idea: week ? JSON.stringify(week.ideas[0] ?? null) : null,
+          idea: week ? stableJson(week.ideas[0] ?? null) : null,
           carried: week?.carried === true,
         };
       });
@@ -708,7 +711,7 @@ export function generateYearReport(
           start: row.periodStart,
           suggestion: row.suggestion,
           accepted: row.suggestionAccepted,
-          idea: week ? JSON.stringify(week.ideas[0] ?? null) : null,
+          idea: week ? stableJson(week.ideas[0] ?? null) : null,
           carried: week?.carried === true,
         };
       });
@@ -901,7 +904,7 @@ export async function loadWriteReportData(db: RitamDb, userId: string, date: Loc
     history,
     previous,
     areas,
-    basis: JSON.stringify(row.stats),
+    basis: stableJson(row.stats),
   };
 }
 
@@ -920,7 +923,7 @@ export function saveDayReportText(
 ): DayDiagnosis | null {
   return db.transaction((tx) => {
     const row = tx.select().from(reports).where(reportOf(userId, 'day', date)).get();
-    if (!row || JSON.stringify(row.stats) !== basis) return null;
+    if (!row || stableJson(row.stats) !== basis) return null;
     const diagnosis = parseDayDiagnosis(row.sections);
     if (diagnosis === null) return null;
     const next: DayDiagnosis = { ...diagnosis, llm: llmDayTextSchema.parse(text) };
@@ -966,7 +969,7 @@ export type WriteWeekReportData = {
 };
 
 const weekBasis = (stats: unknown, diagnosis: WeekDiagnosis) =>
-  JSON.stringify({ stats, suggestion: diagnosis.suggestion, ideas: diagnosis.ideas });
+  stableJson({ stats, suggestion: diagnosis.suggestion, ideas: diagnosis.ideas });
 
 /**
  * Sve što `write-report` treba za tjedan koji počinje ponedjeljkom `start` (korak 31c), iz već
@@ -1056,7 +1059,7 @@ export type WriteMonthReportData = {
 /** Koliko ranijih mjesečnih dijagnoza ide modelu. */
 const LLM_PREVIOUS_MONTHS = 3;
 
-const monthBasis = (stats: unknown, diagnosis: MonthDiagnosis) => JSON.stringify({ stats, ideas: diagnosis.ideas });
+const monthBasis = (stats: unknown, diagnosis: MonthDiagnosis) => stableJson({ stats, ideas: diagnosis.ideas });
 
 /** Dani razdoblja `from`–`to` iz spremljenih dnevnih dijagnoza: statistika i rezultat koji je korisnik vidio. */
 async function storedPeriodDays(db: RitamDb, userId: string, from: LocalDate, to: LocalDate): Promise<LlmWeekDay[]> {
@@ -1156,7 +1159,7 @@ export type WriteYearReportData = {
 /** Koliko ranijih godišnjih dijagnoza ide modelu. */
 const LLM_PREVIOUS_YEARS = 2;
 
-const yearBasis = (stats: unknown, diagnosis: YearDiagnosis) => JSON.stringify({ stats, ideas: diagnosis.ideas });
+const yearBasis = (stats: unknown, diagnosis: YearDiagnosis) => stableJson({ stats, ideas: diagnosis.ideas });
 
 /**
  * Sve što `write-report` treba za godinu koja počinje danom `start` (korak 31e), iz spremljenih

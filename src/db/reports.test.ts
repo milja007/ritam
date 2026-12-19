@@ -23,6 +23,7 @@ import {
   type RuleInput,
 } from './repos';
 import { reports } from './schema';
+import { asJsonb } from './testing/jsonb';
 import { createTestDb, testDeps } from './testing/test-db';
 
 const USER = 'user-1';
@@ -345,6 +346,12 @@ describe('reports repo — tekst modela (korak 31)', () => {
 
     // Isti podaci → tekst ostaje.
     expect(generateDayReport(db, USER, DATE, deps).diagnosis.llm).toEqual(text);
+    // Bez promjene se ništa ne piše, ni kad je red stigao s drugog uređaja (jsonb).
+    const before = await getReport(db, USER, 'day', DATE);
+    await db.update(reports).set({ sections: asJsonb(before?.sections), stats: asJsonb(before?.stats) }).run();
+    const again = generateDayReport(db, USER, DATE, deps);
+    expect(again.diagnosis.llm).toEqual(text);
+    expect(again.report.updatedAt).toBe(before?.updatedAt);
     // Uređen upit → činjenice drukčije → tekst otpada (app ga traži ponovo).
     saveEveningCheckin(db, USER, draft(DATE, [ans(a.id, 'not', 'bolestan')], rule.id, true, 2), deps);
     expect(generateDayReport(db, USER, DATE, deps).diagnosis.llm).toBeUndefined();
