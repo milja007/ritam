@@ -2,12 +2,14 @@
 
 Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu u `docs/PROGRESS-ARCHIVE.md` (sesije ga ne čitaju, osim `grep` za konkretan detalj).
 
-## 2026-12-19 · Sesija 15:43 — dijagnoze: dva uređaja, viđeno, svježi podaci
-- #1: nema novih Codexovih zahtjeva (#95 i #96 čekaju pregled), Borninih odgovora ni bug issueja; #83 je Bornin. Expo `latest` i dalje 58.1.4 (pitanje 96).
-- Plan (bez migracije, paketa i native promjena), dva PR-a:
-  1. `fix/dijagnoza-jsonb` (PR #97): Postgres `jsonb` mijenja redoslijed ključeva, a dijagnoze su se uspoređivale kroz `JSON.stringify`. Na drugom uređaju ista dijagnoza izgledala je promijenjeno: brisao se odgovor na tjedni prijedlog i tekst modela, pa se to syncom vraćalo i na prvi → usporedba ne ovisi o redoslijedu (`stableJson`). Dnevna dijagnoza bez promjene više ne piše.
-  2. `fix/dijagnoza-vidjeno` (gotovo): dijagnoza je viđena gdje god se prikaže (prije je iz arhive i nakon upita poslije ponoći ostajala s točkom); arhiva na Profilu i kartica na Danu osvježe se same; današnja i jučerašnja dijagnoza prate promjene nakon upita, starije ostaju kakve su bile; noć iz Healtha čita se ponovo pri povratku u app; isto stanje novca može se ponovo potvrditi, a smije biti 0 ili u minusu.
-- Uočeno, nije mijenjano: promjena cilja sna ili kalorija mijenja i rezultate prošlih dana (uz upit se sprema samo snimka područja); snimka ciljeva tražila bi migraciju.
+## 2026-12-19 · Sesija 18:43 — dvostruki XP s dva uređaja, niz zabrane iza ponoći
+- #1: nema novih Codexovih zahtjeva (#95–#98 čekaju pregled), Borninih odgovora ni bug issueja; #83 je Bornin. Expo `latest` i dalje 58.1.4 (pitanje 96).
+- Plan (bez migracije, paketa i native promjena):
+  1. Ista aktivnost, upit ili san prijavljeni na dva uređaja prije synca donosili su XP dvaput, trajno (`xp_events` nema prirodni ključ) → nakon pulla ostaje jedan, najnoviji zapis po nagradi; isti izbor na svakom uređaju. Popravlja i stare duplikate.
+  2. Ponovno spremanje upita ili sna briše XP tog dana i kad ga je upisao drugi uređaj.
+  3. Između 00:00 i 04:00, dok je jučerašnji upit još otvoren, niz zabrane je padao na 0 → računa se prema danu upita, kao glavni niz.
+  4. Unos trackera nepoznate vrste (novija verzija na drugom uređaju) rušio je rezultat dana i dijagnozu → preskače se, kao u popisu unosa.
+- Uočeno, nije mijenjano: kad oba uređaja u upitu istu aktivnost premjeste na sutra, ostaju dvije kopije; kad jedan zabrani zapiše „Držao“, a drugi kasnije „Prekršio“, XP prvog ostaje.
 
 ## 2026-11-21 · Borna: migracije i deploy gotovi (chat)
 - Odgovor na 84 i 77 (Borna, chat 2026-11-21): na Macu primijenjeno svih 7 remote migracija (`db push`, dry-run prije i poslije), deployani `plan-day`, `parse-input`, `write-report`; `ANTHROPIC_API_KEY` postoji. Claude provjerio preko Supabase MCP-a (samo čitanje): remote ima 14 migracija do `20261119030000_income`, sve 3 funkcije `ACTIVE`, verzija 2.
@@ -15,6 +17,7 @@ Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu
 - iOS dev build radi na simulatoru (iPhone 17 Pro): Profil, orb-plamen, rang, teme OK; Zdravlje uključeno. Lokalni `.env` s `EXPO_PUBLIC_FEATURE_AUTH=1` (sync smije biti uključen jer je 84 riješeno).
 - Još na uređaju: magic link, stvarni „Složi mi dan“, san iz Healtha. `expo install --check`: 14 Expo paketa ima noviji SDK 58 patch — zaseban PR.
 
+- Sesija 15:43 (2026-12-19, dijagnoze na dva uređaja, viđeno, Health noć, stanje novca) je u arhivi.
 - Sesija 12:43 (2026-12-19, termini tjednih zadataka, osvježavanje nakon synca) je u arhivi.
 - Sesija 09:43 (2026-12-19, večernji upit sa starim podacima, premještene aktivnosti) je u arhivi.
 - Sesija 06:43 (2026-12-19, obavijesti sa zastarjelim tekstom ili satom) je u arhivi.
