@@ -34,14 +34,20 @@ export function morningSummary(
   };
 }
 
-/**
- * Kratki, stabilni ključ sadržaja (djb2, base36) — dodaje se id-ju jutarnje obavijesti, pa promjena
- * plana dana daje novi id i usklađivanje ponovo zakaže obavijest s novim tekstom.
- */
+/** Kratki, stabilni ključ sadržaja (djb2, base36). */
 export function contentKey(text: string): string {
   let hash = 5381;
   for (let index = 0; index < text.length; index += 1) {
     hash = ((hash * 33) ^ text.charCodeAt(index)) >>> 0;
   }
   return hash.toString(36);
+}
+
+/**
+ * Ključ zakazane obavijesti: tekst i apsolutni trenutak okidanja. Dodaje se id-ju, pa promjena plana,
+ * naziva aktivnosti, jezika ili vremenske zone uređaja (isto lokalno vrijeme, drugi trenutak) daje
+ * novi id i usklađivanje obavijest zakaže ponovo.
+ */
+export function notificationKey(text: { title: string; body: string }, fireAt: Date): string {
+  return contentKey(`${text.title}\n${text.body}\n${fireAt.getTime()}`);
 }

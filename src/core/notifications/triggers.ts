@@ -52,7 +52,8 @@ export type DailyNotificationTimes = Record<NotificationKind, string>;
 export type NotificationTrigger = {
   /**
    * Stabilan identifikator `kind:YYYY-MM-DD@HH:MM` — isti okidač ima isti id pri svakom računanju,
-   * a promjena vremena u postavkama daje novi id (pa se stari otkaže).
+   * a promjena vremena u postavkama daje novi id (pa se stari otkaže). Pri zakazivanju mu se dodaje
+   * ključ teksta i trenutka (`notificationKey`).
    */
   id: string;
   kind: NotificationKind;
@@ -126,7 +127,7 @@ export function triggerId(kind: NotificationKind, date: string, time: string): s
   return `${kind}:${date}@${time}`;
 }
 
-/** Id okidača s ključem sadržaja (`kind:YYYY-MM-DD@HH:MM#ključ`) — za obavijesti s tekstom po danu. */
+/** Id obavijesti (dnevne ili podsjetnika bloka) s ključem sadržaja na kraju: `<id>#ključ`. */
 export function triggerIdWithContent(id: string, key: string): string {
   return `${id}#${key}`;
 }

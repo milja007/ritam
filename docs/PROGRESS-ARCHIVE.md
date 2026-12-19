@@ -4,6 +4,12 @@ Puni stari dnevnik, premješten iz `docs/PROGRESS.md` radi uštede konteksta. Au
 
 Najnovije na vrhu. Svaka sesija: datum · korak · što je napravljeno · što je sljedeće · problemi/odluke.
 
+## 2026-12-19 · Sesija 00:43 — sync: utrke dvaju uređaja
+- #1: nema otvorenih zahtjeva, Borninih odgovora ni bug issueja; #92 još bez Codexova pregleda. Expo: `latest` je i dalje 58.1.4, 59.0.5 je `next` (pitanje 96).
+- Nalaz (pregled `src/db/sync` jer sync od 2026-11-21 smije biti uključen): (1) stavka čiji dan drugi uređaj pošalje usred našeg pulla preskočila se, a kursor otišao dalje → nikad ne bi stigla; (2) push starijeg retka odmah nakon tuđeg novijeg ostavljao je uređaje trajno različitima.
+- Plan = napravljeno: (1) kursor stoji ispred prvog retka bez roditelja; (2) lokalni redak noviji od poslužiteljevog a izvan reda šalje se ponovno; (3) testovi s drugim uređajem usred pulla. Bez migracije.
+- Ostaje rub: brisanje na jednom uređaju u istom trenutku kad drugi šalje isti redak može ga vratiti (ništa se ne gubi). Uvjet na poslužitelju („samo noviji“) tražio bi migraciju.
+
 ## 2026-12-18 · Sesija 21:43 — Ž13: listanje godina
 - #1: Codex `CODEX_APPROVED` za #91; nema P0/P1, Borninih odgovora ni bug issueja; #83 je Bornin.
 - Nalaz: tab Godina nije imao strelice kao Tjedan i Mjesec, pa bi od 1. 1. 2027. cijela 2026. nestala iz prikaza (dijagnoza od veljače).

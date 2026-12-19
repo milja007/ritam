@@ -11,7 +11,7 @@ import {
   planBlockReschedule,
   planReschedule,
   snoozeReminderId,
-  contentKey,
+  notificationKey,
   triggerIdWithContent,
   upcomingBlockReminders,
   upcomingTriggers,
@@ -62,8 +62,8 @@ export type EveningText = (date: string) => NotificationText | 'skip' | null;
 /**
  * Uskladi zakazane dnevne obavijesti s postavkama: otkaži zastarjele, zakaži nedostajuće.
  * Večernja (`eveningText`) se za dan kad ništa ne fali ne zakazuje (otkaže se ako je bila).
- * Jutarnja s tekstom po danu (`morningText`) dobiva ključ sadržaja u id-ju, pa se nakon promjene plana
- * ponovo zakaže s novim tekstom. Tuđe obavijesti i podsjetnici blokova se ne diraju.
+ * Id nosi ključ teksta i trenutka, pa se nakon promjene plana, jezika ili vremenske zone obavijest
+ * ponovo zakaže. Tuđe obavijesti i podsjetnici blokova se ne diraju.
  * Neispravne postavke → ništa se ne mijenja.
  */
 export async function syncDailyNotifications(
@@ -85,9 +85,9 @@ export async function syncDailyNotifications(
   const desired = triggers.flatMap((trigger) => {
     const custom = customText(trigger.kind, trigger.date);
     if (custom === 'skip') return [];
-    if (custom === null) return [{ ...trigger, text: texts[trigger.kind] }];
-    const id = triggerIdWithContent(trigger.id, contentKey(`${custom.title}\n${custom.body}`));
-    return [{ ...trigger, id, text: custom }];
+    const text = custom ?? texts[trigger.kind];
+    const id = triggerIdWithContent(trigger.id, notificationKey(text, trigger.fireAt));
+    return [{ ...trigger, id, text }];
   });
 
   const plan = planReschedule(await scheduler.scheduledIds(), desired);
@@ -121,7 +121,8 @@ export type BlockReminderTexts = {
 
 /**
  * Uskladi podsjetnike blokova s blokovima iz horizonta: otkaži zastarjele (blok gotov, obrisan, pomaknut),
- * zakaži nedostajuće, najviše `limit` (budžet unutar limita iOS-a). Odgode riješenih blokova se otkazuju.
+ * zakaži nedostajuće, najviše `limit` (budžet unutar limita iOS-a). Promijenjen naziv, kraj, jezik ili
+ * vremenska zona → podsjetnik se zakaže ponovo. Odgode riješenih blokova se otkazuju.
  */
 export async function syncBlockReminders(
   scheduler: NotificationScheduler,
@@ -130,7 +131,10 @@ export async function syncBlockReminders(
   limit: number,
   texts: BlockReminderTexts,
 ): Promise<SyncResult> {
-  const desired = upcomingBlockReminders(blocks, now, limit);
+  const desired = upcomingBlockReminders(blocks, now, limit).map((reminder) => {
+    const text = { title: reminder.title, body: texts.body(reminder) };
+    return { ...reminder, id: triggerIdWithContent(reminder.id, notificationKey(text, reminder.fireAt)), text };
+  });
   const planned = new Set(blocks.filter(needsReminder).map((block) => block.id));
   const plan = planBlockReschedule(await scheduler.scheduledIds(), desired, planned);
   for (const id of plan.toCancel) await scheduler.cancel(id);
@@ -141,8 +145,7 @@ export async function syncBlockReminders(
       channelId: BLOCKS_CHANNEL_ID,
       categoryId: BLOCK_CATEGORY_ID,
       data: blockNotificationData(reminder.blockId),
-      title: reminder.title,
-      body: texts.body(reminder),
+      ...reminder.text,
     });
   }
   return { cancelled: plan.toCancel.length, scheduled: plan.toSchedule.length };

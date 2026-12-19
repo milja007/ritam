@@ -46,6 +46,7 @@ describe('id-jevi podsjetnika', () => {
     expect(id).toBe('block:abc@2026-11-09T18:00');
     expect(isBlockReminderId(id)).toBe(true);
     expect(isDailyTriggerId(id)).toBe(false);
+    expect(isBlockReminderId(`${id}#1a2b`)).toBe(true);
     expect(isBlockReminderId('block:abc')).toBe(false);
     expect(isBlockReminderId('morning:2026-11-09@07:00')).toBe(false);
   });

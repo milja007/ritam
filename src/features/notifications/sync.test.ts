@@ -59,6 +59,16 @@ class FakeScheduler implements NotificationScheduler {
     this.calls.push(`schedule ${request.identifier}`);
     this.scheduled.set(request.identifier, request);
   }
+
+  /** Zakazana obavijest po id-ju bez ključa sadržaja (`#…`). */
+  find(id: string): NotificationRequest | undefined {
+    return [...this.scheduled.values()].find((request) => request?.identifier.split('#')[0] === id) ?? undefined;
+  }
+
+  /** Id-jevi bez ključa sadržaja. */
+  baseIds(): string[] {
+    return [...this.scheduled.keys()].map((id) => id.split('#')[0] ?? id);
+  }
 }
 
 describe('syncDailyNotifications', () => {
@@ -67,16 +77,16 @@ describe('syncDailyNotifications', () => {
     const result = await syncDailyNotifications(scheduler, SETTINGS, NOW, TEXTS);
     expect(result).toEqual({ cancelled: 0, scheduled: 21 });
 
-    const first = scheduler.scheduled.get('morning:2026-11-09@07:00');
+    const first = scheduler.find('morning:2026-11-09@07:00');
     expect(first).toEqual({
-      identifier: 'morning:2026-11-09@07:00',
+      identifier: expect.stringMatching(/^morning:2026-11-09@07:00#[0-9a-z]+$/),
       fireAt: new Date(2026, 10, 9, 7, 0, 0, 0),
       channelId: DAILY_CHANNEL_ID,
       title: 'Jutro',
       body: 'Tvoj dan',
-      data: { source: 'ritam', type: 'daily', kind: 'morning', triggerId: 'morning:2026-11-09@07:00' },
+      data: { source: 'ritam', type: 'daily', kind: 'morning', triggerId: first?.identifier },
     });
-    expect(scheduler.scheduled.get('windDown:2026-11-11@22:15')?.title).toBe('Wind-down');
+    expect(scheduler.find('windDown:2026-11-11@22:15')?.title).toBe('Wind-down');
   });
 
   it('večernja (17d): dan kad ništa ne fali se ne zakazuje, inače tekst po danu; promjena se uskladi', async () => {
@@ -89,7 +99,7 @@ describe('syncDailyNotifications', () => {
     });
     const todayIds = () => [...scheduler.scheduled.keys()].filter((id) => id.startsWith('evening:2026-11-09@'));
     expect(todayIds()).toEqual([]);
-    expect(scheduler.scheduled.get('evening:2026-11-10@21:15')?.body).toBe('Upit');
+    expect(scheduler.find('evening:2026-11-10@21:15')?.body).toBe('Upit');
 
     today = { title: 'Kratko', body: 'Sutra još nema plan.' };
     expect(await syncDailyNotifications(scheduler, SETTINGS, NOW, TEXTS, undefined, evening)).toEqual({
@@ -116,7 +126,7 @@ describe('syncDailyNotifications', () => {
     );
     expect(first?.body).toBe('Danas 2 bloka');
     expect(first?.data).toMatchObject({ type: 'daily', triggerId: first?.identifier });
-    expect(scheduler.scheduled.get('morning:2026-11-10@07:00')?.body).toBe('Tvoj dan');
+    expect(scheduler.find('morning:2026-11-10@07:00')?.body).toBe('Tvoj dan');
 
     scheduler.calls.length = 0;
     expect(await syncDailyNotifications(scheduler, SETTINGS, NOW, TEXTS, morning)).toEqual({
@@ -133,6 +143,24 @@ describe('syncDailyNotifications', () => {
       request?.identifier.startsWith('morning:2026-11-09@07:00'),
     );
     expect(updated.map((request) => request?.body)).toEqual(['Danas 3 bloka']);
+  });
+
+  it('promjena jezika: sve već zakazane obavijesti dobiju novi tekst', async () => {
+    const scheduler = new FakeScheduler();
+    await syncDailyNotifications(scheduler, SETTINGS, NOW, TEXTS);
+    const english: DailyNotificationTexts = {
+      morning: { title: 'Morning', body: 'Your day' },
+      evening: { title: 'Evening', body: 'Check-in' },
+      windDown: { title: 'Wind-down', body: 'Easy' },
+    };
+    expect(await syncDailyNotifications(scheduler, SETTINGS, NOW, english)).toEqual({ cancelled: 21, scheduled: 21 });
+    expect(scheduler.find('windDown:2026-11-11@22:15')?.body).toBe('Easy');
+  });
+
+  it('obavijest zakazana starijom verzijom (id bez ključa) se zamijeni, ne udvostruči', async () => {
+    const scheduler = new FakeScheduler(['windDown:2026-11-09@22:15']);
+    expect(await syncDailyNotifications(scheduler, SETTINGS, NOW, TEXTS)).toEqual({ cancelled: 1, scheduled: 21 });
+    expect(scheduler.baseIds().filter((id) => id === 'windDown:2026-11-09@22:15')).toHaveLength(1);
   });
 
   it('drugi poziv ne radi ništa (idempotentno)', async () => {
@@ -154,7 +182,7 @@ describe('syncDailyNotifications', () => {
     const result = await syncDailyNotifications(scheduler, SETTINGS, nextDay, TEXTS);
     expect(result).toEqual({ cancelled: 3, scheduled: 3 });
     expect([...scheduler.scheduled.keys()].filter((id) => id.includes('2026-11-09'))).toEqual([]);
-    expect(scheduler.scheduled.has('evening:2026-11-12@21:15')).toBe(true);
+    expect(scheduler.baseIds().includes('evening:2026-11-12@21:15')).toBe(true);
   });
 
   it('promjena postavki otkazuje stara vremena prije zakazivanja novih', async () => {
@@ -260,8 +288,8 @@ describe('syncBlockReminders', () => {
       cancelled: 0,
       scheduled: 1,
     });
-    expect(scheduler.scheduled.get('block:a@2026-11-09T09:00')).toEqual({
-      identifier: 'block:a@2026-11-09T09:00',
+    expect(scheduler.find('block:a@2026-11-09T09:00')).toEqual({
+      identifier: expect.stringMatching(/^block:a@2026-11-09T09:00#[0-9a-z]+$/),
       fireAt: new Date(2026, 10, 9, 9, 0, 0, 0),
       channelId: BLOCKS_CHANNEL_ID,
       categoryId: 'block',
@@ -288,7 +316,17 @@ describe('syncBlockReminders', () => {
       BLOCK_TEXTS,
     );
     expect(result).toEqual({ cancelled: 2, scheduled: 1 });
-    expect([...scheduler.scheduled.keys()]).toEqual(['block:a@2026-11-09T09:30']);
+    expect(scheduler.baseIds()).toEqual(['block:a@2026-11-09T09:30']);
+  });
+
+  it('promjena naziva ili kraja aktivnosti → podsjetnik se zakaže ponovo s novim tekstom', async () => {
+    const scheduler = new FakeScheduler(['block:a@2026-11-09T09:00']); // id starije verzije, bez ključa
+    await syncBlockReminders(scheduler, [block('a', '09:00')], NOW, 10, BLOCK_TEXTS);
+    expect(scheduler.scheduled.size).toBe(1);
+    const renamed = block('a', '09:00', { title: 'Trčanje', end: '09:45' });
+    expect(await syncBlockReminders(scheduler, [renamed], NOW, 10, BLOCK_TEXTS)).toEqual({ cancelled: 1, scheduled: 1 });
+    expect(scheduler.scheduled.size).toBe(1);
+    expect(scheduler.find('block:a@2026-11-09T09:00')).toMatchObject({ title: 'Trčanje', body: 'Počinje 09:00–09:45' });
   });
 
   it('poštuje budžet', async () => {

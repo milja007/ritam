@@ -16,7 +16,10 @@ const BLOCK_PREFIX = 'block:';
 const SNOOZE_PREFIX = 'snooze:';
 
 export type BlockReminder = {
-  /** `block:<blokId>@<dan>T<HH:MM>` — promjena dana ili početka daje novi id (stari se otkaže). */
+  /**
+   * `block:<blokId>@<dan>T<HH:MM>` — promjena dana ili početka daje novi id (stari se otkaže). Pri
+   * zakazivanju mu se dodaje ključ teksta i trenutka (`notificationKey`).
+   */
   id: string;
   blockId: string;
   title: string;
@@ -34,7 +37,8 @@ export function snoozeReminderId(blockId: string): string {
   return `${SNOOZE_PREFIX}${blockId}`;
 }
 
-const BLOCK_ID_PATTERN = /^block:([^@\s]+)@\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+/** Ključ sadržaja (`#…`) je neobavezan: podsjetnici zakazani starijom verzijom appa ga nemaju. */
+const BLOCK_ID_PATTERN = /^block:([^@\s]+)@\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?:#[0-9a-z]+)?$/;
 const SNOOZE_ID_PATTERN = /^snooze:([^@\s]+)$/;
 
 export function isBlockReminderId(id: string): boolean {
@@ -94,20 +98,20 @@ export function upcomingBlockReminders(
   return reminders.slice(0, Math.floor(limit));
 }
 
-export type BlockReschedulePlan = {
+export type BlockReschedulePlan<T extends BlockReminder = BlockReminder> = {
   toCancel: string[];
-  toSchedule: BlockReminder[];
+  toSchedule: T[];
 };
 
 /**
  * Razlika između zakazanih i željenih podsjetnika. Gledaju se samo naši id-jevi podsjetnika i odgoda;
  * odgoda se otkazuje kad njezin blok više nije među `plannedBlockIds` (gotov, obrisan, premješten).
  */
-export function planBlockReschedule(
+export function planBlockReschedule<T extends BlockReminder>(
   scheduledIds: readonly string[],
-  desired: readonly BlockReminder[],
+  desired: readonly T[],
   plannedBlockIds: ReadonlySet<string>,
-): BlockReschedulePlan {
+): BlockReschedulePlan<T> {
   const desiredIds = new Set(desired.map((reminder) => reminder.id));
   const scheduledReminders = new Set(scheduledIds.filter(isBlockReminderId));
   const toCancel = [...scheduledReminders].filter((id) => !desiredIds.has(id));
