@@ -14,7 +14,7 @@ import { addDays } from '@/core/time/local-date';
 import { LOCAL_USER_ID } from '@/core/user/local-user';
 import { getDb } from '@/db/open';
 import { createBlocks, getSettings, listBlocksBetween, listBlocksForDate } from '@/db/repos';
-import { syncNotificationsNow } from '@/features/notifications';
+import { notifyBlocksChanged, syncNotificationsNow } from '@/features/notifications';
 
 /** Zadano buđenje ako postavke (još) nisu spremljene — isto kao u onboardingu. */
 const FALLBACK_WAKE_TIME = '07:00';
@@ -92,6 +92,8 @@ export function useTomorrowPlan(date: string) {
       const count = createBlocks(getDb(), LOCAL_USER_ID, tomorrowInputs(drafts, date)).length;
       // Novi blokovi za sutra dobivaju podsjetnike.
       void syncNotificationsNow();
+      // Prije 04:00 „sutra“ je današnji dan: i widget treba novi plan.
+      notifyBlocksChanged();
       return count;
     },
     [date],

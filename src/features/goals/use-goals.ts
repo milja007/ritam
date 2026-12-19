@@ -5,6 +5,7 @@ import type { Goal, GoalPeriod } from '@/core/domain';
 import { LOCAL_USER_ID } from '@/core/user/local-user';
 import { getDb } from '@/db/open';
 import { listGoals } from '@/db/repos';
+import { useProgressVersion } from '@/features/progress';
 
 type Loaded = { key: string } & (
   | { status: 'ready'; goals: Goal[] }
@@ -18,11 +19,13 @@ export type GoalsState =
 
 /**
  * Ciljevi jednog razdoblja iz lokalne baze. Ponovo se učitaju pri povratku na tab, kad se
- * razdoblje promijeni (strelice) i na `reload()` (nakon svake promjene na kartici).
+ * razdoblje promijeni (strelice) i na `reload()` (nakon svake promjene na kartici), te kad sync donese promjene s
+ * drugog uređaja (`notifyProgressChanged`).
  */
 export function useGoals(period: GoalPeriod, periodStart: string): GoalsState & { reload: () => void } {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [version, setVersion] = useState(0);
+  const progressVersion = useProgressVersion();
   const reload = useCallback(() => setVersion((v) => v + 1), []);
   const key = `${period}|${periodStart}`;
 
@@ -42,7 +45,7 @@ export function useGoals(period: GoalPeriod, periodStart: string): GoalsState & 
     return () => {
       active = false;
     };
-  }, [key, period, periodStart, version]);
+  }, [key, period, periodStart, version, progressVersion]);
 
   // Podaci drugog razdoblja (prije nego se novo učita) se ne prikazuju.
   const state: GoalsState =

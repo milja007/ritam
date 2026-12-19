@@ -6,6 +6,7 @@ import { rulesForPeriod, type PeriodRule } from '@/core/rules';
 import { LOCAL_USER_ID } from '@/core/user/local-user';
 import { getDb } from '@/db/open';
 import { listRuleLogs, listRules } from '@/db/repos';
+import { useProgressVersion } from '@/features/progress';
 
 export type RulesData = { rules: PeriodRule<Rule>[]; logs: RuleLog[] };
 
@@ -16,11 +17,13 @@ export type RulesState = { status: 'loading' } | { status: 'error' } | { status:
 /**
  * Zabrane koje se vide u planu razdoblja (njegove, šire i stalne) i njihovi zapisi za niz.
  * Ponovo se učitaju pri povratku na tab (večernji upit je mogao dodati zapis), pri promjeni
- * razdoblja i na `reload()`.
+ * razdoblja i na `reload()`, te kad sync donese promjene s
+ * drugog uređaja (`notifyProgressChanged`).
  */
 export function useRules(period: RulePeriod, periodStart: string): RulesState & { reload: () => void } {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [version, setVersion] = useState(0);
+  const progressVersion = useProgressVersion();
   const reload = useCallback(() => setVersion((v) => v + 1), []);
   const key = `${period}|${periodStart}`;
 
@@ -46,7 +49,7 @@ export function useRules(period: RulePeriod, periodStart: string): RulesState & 
     return () => {
       active = false;
     };
-  }, [key, period, periodStart, version]);
+  }, [key, period, periodStart, version, progressVersion]);
 
   // Podaci drugog razdoblja (prije nego se novo učita) se ne prikazuju.
   const state: RulesState =
