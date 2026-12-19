@@ -56,9 +56,16 @@ export async function verifyEmailCode(email: string, code: string): Promise<Auth
   return error ? { ok: false, message: error.message } : { ok: true };
 }
 
+/**
+ * Odjava samo ovog uređaja (zadani opseg Supabasea odjavio bi i sve ostale, pa bi im sync tiho stao).
+ * Sesija se briše lokalno prije zahtjeva, pa odjava radi i bez mreže; greška poslužitelja nakon toga
+ * nije neuspjela odjava.
+ */
 export async function signOut(): Promise<AuthResult> {
   const supabase = getSupabase();
   if (!supabase) return disabled();
-  const { error } = await supabase.auth.signOut();
-  return error ? { ok: false, message: error.message } : { ok: true };
+  const { error } = await supabase.auth.signOut({ scope: 'local' });
+  if (!error) return { ok: true };
+  const { data } = await supabase.auth.getSession();
+  return data.session === null ? { ok: true } : { ok: false, message: error.message };
 }
