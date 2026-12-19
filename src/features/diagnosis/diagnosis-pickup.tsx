@@ -5,8 +5,8 @@ import { StyleSheet, View } from 'react-native';
 import { radius, spacing } from '@/core/theme';
 import { LOCAL_USER_ID } from '@/core/user/local-user';
 import { getDb } from '@/db/open';
-import { getReport, markReportSeen } from '@/db/repos';
-import { syncNotificationsNow } from '@/features/notifications';
+import { getReport } from '@/db/repos';
+import { useProgressVersion } from '@/features/progress';
 import { Button } from '@/ui/button';
 import { Text } from '@/ui/text';
 import { useAppTheme } from '@/ui/theme';
@@ -17,10 +17,12 @@ type State = { date: string; seen: boolean };
 
 /**
  * Je li dijagnoza dana pokupljena (17d) i "pokupi je": napravi svježu dijagnozu iz trenutnih
- * podataka, označi je viđenom i uskladi večernji podsjetnik. `seen` je `null` dok se učitava.
+ * podataka. `seen` je `null` dok se učitava.
  */
 export function useDiagnosisPickup(date: string) {
   const [state, setState] = useState<State | null>(null);
+  // Viđena s drugog mjesta ili na drugom uređaju (sync).
+  const progressVersion = useProgressVersion();
 
   useEffect(() => {
     let active = true;
@@ -36,35 +38,13 @@ export function useDiagnosisPickup(date: string) {
     return () => {
       active = false;
     };
-  }, [date]);
+  }, [date, progressVersion]);
 
-  /** Napravi i označi dijagnozu pokupljenom; vraća je li uspjelo. */
-  const pickUp = useCallback((): boolean => {
-    if (generateDayDiagnosis(date) === null) return false;
-    try {
-      markReportSeen(getDb(), LOCAL_USER_ID, 'day', date);
-    } catch (error: unknown) {
-      console.error('Marking diagnosis seen failed', error);
-    }
-    setState({ date, seen: true });
-    void syncNotificationsNow(); // večernji podsjetnik više ne nudi dijagnozu
-    return true;
-  }, [date]);
-
-  /** Dijagnoza je viđena drugdje (kraj večernjeg upita, večernja kartica) — samo označi. */
-  const markSeen = useCallback(() => {
-    try {
-      if (!markReportSeen(getDb(), LOCAL_USER_ID, 'day', date)) return;
-    } catch (error: unknown) {
-      console.error('Marking diagnosis seen failed', error);
-      return;
-    }
-    setState({ date, seen: true });
-    void syncNotificationsNow();
-  }, [date]);
+  /** Napravi dijagnozu za prikaz; viđenom je označi `DiagnosisModal`. Vraća je li uspjelo. */
+  const pickUp = useCallback((): boolean => generateDayDiagnosis(date) !== null, [date]);
 
   const seen = state?.date === date ? state.seen : null;
-  return { seen, pickUp, markSeen };
+  return { seen, pickUp };
 }
 
 /** Kartica na Dan kad je svaki blok riješen, a dijagnoza još nije pokupljena. */

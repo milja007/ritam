@@ -12,7 +12,7 @@ import { Text } from '@/ui/text';
 import { TextField } from '@/ui/text-field';
 import { useAppTheme } from '@/ui/theme';
 
-import { formatEuro, parseEuroCents, parseKcal } from './format';
+import { formatEuro, parseBalanceCents, parseEuroCents, parseKcal } from './format';
 
 type TrackersSettingsProps = {
   settings: Settings;
@@ -37,15 +37,24 @@ export function TrackersSettings({ settings, save, today }: TrackersSettingsProp
   const [limit, setLimit] = useState(euroField(settings.moneyLimitCents, language));
   const [period, setPeriod] = useState<MoneyPeriod>(settings.moneyPeriod ?? 'week');
   const [balance, setBalance] = useState(euroField(settings.moneyBalanceCents, language));
+  // Isti iznos smije se ponovo potvrditi (stanje tada vrijedi od danas).
+  const [balanceTouched, setBalanceTouched] = useState(false);
   const [invalid, setInvalid] = useState<'goal' | 'limit' | 'balance' | null>(null);
 
   const parsedGoal = parseKcal(goal, CALORIE_GOAL_MAX);
   const goalValid = parsedGoal !== null && parsedGoal >= CALORIE_GOAL_MIN;
   const goalChanged = (goalValid ? parsedGoal : null) !== settings.calorieGoal || (goal.trim() !== '' && !goalValid);
   const parsedLimit = parseEuroCents(limit);
-  const limitChanged = parsedLimit !== settings.moneyLimitCents || period !== settings.moneyPeriod;
-  const parsedBalance = parseEuroCents(balance);
-  const balanceChanged = parsedBalance !== settings.moneyBalanceCents;
+  // Razdoblje bez limita ne znači ništa, pa samo po sebi ne nudi spremanje.
+  const limitChanged =
+    limit.trim() === ''
+      ? settings.moneyLimitCents !== null
+      : parsedLimit !== settings.moneyLimitCents || period !== settings.moneyPeriod;
+  const parsedBalance = parseBalanceCents(balance);
+  const balanceChanged =
+    balance.trim() === ''
+      ? settings.moneyBalanceCents !== null
+      : parsedBalance !== settings.moneyBalanceCents || (balanceTouched && settings.moneyBalanceOn !== today);
 
   function saveGoal() {
     if (goal.trim() !== '' && !goalValid) {
@@ -71,6 +80,7 @@ export function TrackersSettings({ settings, save, today }: TrackersSettingsProp
       return;
     }
     setInvalid(null);
+    setBalanceTouched(false);
     // Stanje vrijedi od danas: potrošnja od danas (uključivo) se oduzima.
     save(
       parsedBalance === null
@@ -177,6 +187,7 @@ export function TrackersSettings({ settings, save, today }: TrackersSettingsProp
               value={balance}
               onChangeText={(text) => {
                 setBalance(text);
+                setBalanceTouched(true);
                 setInvalid(null);
               }}
               keyboardType="decimal-pad"

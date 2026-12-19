@@ -72,10 +72,14 @@ function useHealthVersion(): number {
   );
 }
 
-/** Noć koja završava jutrom `date` iz Healtha; `null` dok je isključeno, čita ili podatka nema. */
+/**
+ * Noć koja završava jutrom `date` iz Healtha; `null` dok je isključeno, čita ili podatka nema.
+ * Ponovo se čita pri povratku u app: sat često upiše kraj noći tek nakon prvog otvaranja.
+ */
 export function useHealthNight(date: string): HealthNight | null {
   const on = useHealthEnabled();
   const changed = useHealthVersion();
+  const fresh = useSyncExternalStore(subscribeHealthRefresh, getHealthRefresh, getHealthRefresh);
   const [night, setNight] = useState<{ key: string; value: HealthNight | null } | null>(null);
   const key = `${date}:${changed}`;
 
@@ -88,7 +92,7 @@ export function useHealthNight(date: string): HealthNight | null {
     return () => {
       alive = false;
     };
-  }, [on, date, key]);
+  }, [on, date, key, fresh]);
 
   return on && night?.key === key ? night.value : null;
 }

@@ -14,6 +14,7 @@ import { radius, spacing } from '@/core/theme';
 import { LOCAL_USER_ID } from '@/core/user/local-user';
 import { getDb } from '@/db/open';
 import { listDayReportArchive } from '@/db/repos';
+import { useProgressVersion } from '@/features/progress';
 import { Button } from '@/ui/button';
 import { Text, type TextProps } from '@/ui/text';
 import { useAppTheme } from '@/ui/theme';
@@ -56,6 +57,8 @@ export function DiagnosisArchive({
   const [state, setState] = useState<State | null>(null);
   const [openFor, setOpenFor] = useState<string | null>(null);
   const limit = archiveLimit(page);
+  // Profil ostaje montiran: nova dijagnoza, viđeno i sync stižu kroz promjenu napretka.
+  const progressVersion = useProgressVersion();
   const key = `${checkinDay}|${limit}`;
 
   useEffect(() => {
@@ -71,7 +74,7 @@ export function DiagnosisArchive({
     return () => {
       active = false;
     };
-  }, [key, checkinDay, limit]);
+  }, [key, checkinDay, limit, progressVersion]);
 
   const close = useCallback(() => setOpenFor(null), []);
   const current = state?.key === key ? state : null;

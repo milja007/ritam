@@ -24,6 +24,15 @@ export function parseEuroCents(text: string): number | null {
   return cents >= 1 && cents <= MONEY_MAX_CENTS ? cents : null;
 }
 
+/** Upisano stanje → centi: kao iznos, ali stanje smije biti i 0 ili u minusu („-50“). */
+export function parseBalanceCents(text: string): number | null {
+  const compact = text.replace(/[\s€]/g, '');
+  if (/^[-−]?0+(?:[.,]0{1,2})?$/.test(compact)) return 0;
+  const negative = /^[-−]/.test(compact);
+  const cents = parseEuroCents(negative ? compact.slice(1) : compact);
+  return cents === null ? null : negative ? -cents : cents;
+}
+
 /** Upisane kalorije → cijeli broj 1–10 000 („650“, „1 200“), inače `null`. */
 export function parseKcal(text: string, max: number = CALORIE_ENTRY_MAX): number | null {
   const compact = text.replace(/[\s.]/g, '');
