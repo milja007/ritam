@@ -1795,6 +1795,7 @@
     "dayDone": "Day done",
     "noPlan": "No plan for today",
     "openApp": "Open Ritam",
-    "streakUnit": "day streak"
+    "streakUnit_one": "day streak",
+    "streakUnit_other": "day streak"
   }
 }

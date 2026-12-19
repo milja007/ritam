@@ -9,6 +9,7 @@ import {
   greetingFor,
   isMorningDraftValid,
   morningXpAwards,
+  offersMorningCheckin,
   sleepDurationMinutes,
   targetBedtimeFor,
 } from './morning';
@@ -162,5 +163,19 @@ describe('brief blocks and summary', () => {
     expect(briefStartIndex(blocks, 12 * 60 + 30)).toBe(1);
     expect(briefStartIndex(blocks, 20 * 60)).toBe(0);
     expect(briefStartIndex([], 8 * 60)).toBe(0);
+  });
+});
+
+describe('offersMorningCheckin', () => {
+  it('iza ponoći još ne nudi prijavu sna, od 04:00 nudi', () => {
+    expect(offersMorningCheckin(settings, '2026-11-10', 10)).toBe(false);
+    expect(offersMorningCheckin(settings, '2026-11-10', 3 * 60 + 59)).toBe(false);
+    expect(offersMorningCheckin(settings, '2026-11-10', 4 * 60)).toBe(true);
+  });
+
+  it('ranije ciljano buđenje otvara prijavu ranije', () => {
+    const early = { ...settings, wakeTime: '03:15' };
+    expect(offersMorningCheckin(early, '2026-11-10', 3 * 60 + 14)).toBe(false);
+    expect(offersMorningCheckin(early, '2026-11-10', 3 * 60 + 15)).toBe(true);
   });
 });

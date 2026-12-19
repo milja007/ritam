@@ -1,5 +1,5 @@
-import { describe, expect, it, jest } from '@jest/globals';
-import type { TFunction } from 'i18next';
+import { beforeAll, describe, expect, it, jest } from '@jest/globals';
+import { createInstance } from 'i18next';
 
 import en from '@/i18n/en.json';
 import hr from '@/i18n/hr.json';
@@ -30,15 +30,26 @@ describe('widgetDayScore', () => {
 });
 
 describe('widgetLabels', () => {
+  const i18n = createInstance();
+  beforeAll(() =>
+    i18n.init({ lng: 'hr', fallbackLng: false, resources: { hr: { translation: hr }, en: { translation: en } } }),
+  );
+
   it('takes every text from the widget namespace (HR and EN filled)', () => {
-    for (const lang of [hr, en]) {
-      const t = ((key: string) => {
-        const [ns, name] = key.split('.') as ['widget', keyof typeof hr.widget];
-        return lang[ns][name];
-      }) as unknown as TFunction;
-      const labels = widgetLabels(t);
-      for (const value of Object.values(labels)) expect(value.length).toBeGreaterThan(0);
+    for (const lang of ['hr', 'en']) {
+      for (const value of Object.values(widgetLabels(i18n.getFixedT(lang), 5))) {
+        expect(value.length).toBeGreaterThan(0);
+        expect(value).not.toContain('widget.');
+      }
     }
-    expect(Object.keys(hr.widget).sort()).toEqual(Object.keys(en.widget).sort());
+  });
+
+  it.each([
+    [1, 'dan niz'],
+    [3, 'dana niz'],
+    [12, 'dana niz'],
+    [21, 'dan niz'],
+  ])('niz %p → „%s“', (streak, unit) => {
+    expect(widgetLabels(i18n.getFixedT('hr'), streak).streakUnit).toBe(unit);
   });
 });

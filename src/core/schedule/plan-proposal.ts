@@ -26,6 +26,7 @@ const MAX_QUESTION_LENGTH = 300;
 const MAX_SUMMARY_LENGTH = 600;
 
 const clock = (minutes: number): string => formatClock(minutes) ?? '00:00';
+const oneSpaced = (text: string): string => text.replace(/\s+/g, ' ').trim();
 
 type Interval = { start: number; end: number };
 
@@ -68,7 +69,8 @@ export function freeWindows(
 export function priorityOf(item: PlanItem): DayPriority {
   const span = intervalOf(item.draft);
   return {
-    title: item.draft.title.trim(),
+    // Odgovor se uspoređuje s ovim nazivom, a razmaci su u njemu sažeti.
+    title: oneSpaced(item.draft.title),
     durationMinutes: span ? span.end - span.start : null,
     fixedStart: item.pinned ? item.draft.start : null,
     important: item.draft.kind === 'fixed',
@@ -191,7 +193,7 @@ export type PlanProposal<T extends PlanItem = PlanItem> = {
   summary: string;
 };
 
-const titleKey = (title: string) => title.trim().toLocaleLowerCase();
+const titleKey = (title: string) => oneSpaced(title).toLocaleLowerCase();
 
 /** Tjedni zadatak iz konteksta: blok istog naslova postaje njegov termin (`taskId`). */
 export type ProposalTask = { id: string; title: string };

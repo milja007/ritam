@@ -242,3 +242,17 @@ describe('mergePlanAnswers (Codex P2, #68)', () => {
     expect(merged.map((x) => x.question)).not.toContain('S4?');
   });
 });
+
+describe('naziv s dvostrukim razmakom', () => {
+  it('fiksna stavka izvan prozora prolazi i veže se na svoju stavku', () => {
+    const items = [item('Trening  nogu', '06:00', '07:00', true), item('Kava', '10:00', '10:30')];
+    const doubled = planDayRequest('2026-12-21', items, [], '07:00', '23:00', 'hr');
+    const response = readPlanDayResponse(
+      { schedule: [{ title: 'Trening nogu', start: '06:00', end: '07:00', kind: 'fixed' }], questions: [], summary: '' },
+      doubled,
+    );
+    expect(response).not.toBeNull();
+    if (response === null) return;
+    expect(planProposal(response, items).leftOut.map((left) => left.draft.title)).toEqual(['Kava']);
+  });
+});

@@ -2,6 +2,9 @@
  * Dvostruki XP s dva uređaja: ista nagrada (npr. „Gotovo“ na istoj aktivnosti) upisana na oba prije
  * synca ima dva različita id-ja, a `xp_events` nema jedinstveno ograničenje. Čista logika.
  */
+import { taskXpForBlock } from '../checkin/evening';
+import type { RuleLog } from '../domain/rule';
+import type { ScheduleBlock } from '../domain/schedule-block';
 import type { XpEvent } from '../domain/xp-event';
 
 type XpRow = Pick<XpEvent, 'id' | 'date' | 'source' | 'sourceId' | 'updatedAt'>;
@@ -50,4 +53,30 @@ export function duplicateXpIds(events: readonly XpRow[]): string[] {
     }
   }
   return duplicates;
+}
+
+/**
+ * Id-jevi XP zapisa koje je pobila kasnija promjena s drugog uređaja: jedan uređaj je aktivnost
+ * označio „Gotovo“ (XP), a drugi je prije synca istu kasnije prijavio kao neodrađenu; ili „Držao sam
+ * se“ pa kasnije „Prekršio sam“. Novija prijava pobjeđuje, a XP starije bi inače ostao zauvijek.
+ * Novija nagrada od same prijave se ne dira — prijava koja joj pripada možda tek stiže.
+ */
+export function outdatedXpIds(
+  events: readonly XpRow[],
+  blocks: readonly Pick<ScheduleBlock, 'id' | 'kind' | 'status' | 'updatedAt'>[],
+  logs: readonly Pick<RuleLog, 'ruleId' | 'date' | 'kept' | 'updatedAt'>[],
+): string[] {
+  const overruled = new Map<string, number>();
+  for (const block of blocks) {
+    if (taskXpForBlock(block) !== null) continue;
+    overruled.set(`task|${block.id}`, Date.parse(block.updatedAt));
+  }
+  for (const log of logs) {
+    if (!log.kept) overruled.set(`rule|${log.ruleId}|${log.date}`, Date.parse(log.updatedAt));
+  }
+  return events.flatMap((event) => {
+    const key = xpAwardKey(event);
+    const at = key === null ? undefined : overruled.get(key);
+    return at !== undefined && at >= Date.parse(event.updatedAt) ? [event.id] : [];
+  });
 }

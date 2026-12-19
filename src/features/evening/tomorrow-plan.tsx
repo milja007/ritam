@@ -358,6 +358,7 @@ export function TomorrowPlan({ date, onSaved, onClose, variant = 'tomorrow' }: T
                               draft={item.draft}
                               onEdit={() => setEditing(item)}
                               onRemove={() => remove(item.key)}
+                              disabled={planning}
                             />
                           ))
                         )}

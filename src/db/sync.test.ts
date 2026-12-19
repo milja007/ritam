@@ -899,6 +899,25 @@ describe('syncOnce', () => {
       expect(remote.rows('xp_events')).toHaveLength(1);
     });
 
+    it('„Gotovo“ koje je drugi uređaj kasnije prijavio kao neodrađeno ne ostavlja XP', async () => {
+      const { db: phone, remote } = await setup();
+      const { db: tablet } = await createTestDb();
+      const block = await createBlock(phone, LOCAL, blockInput, device('p', '2026-11-11T07:00:00.000Z'));
+      await syncOnce(phone, remote, ids);
+      await syncOnce(tablet, remote, ids);
+
+      setBlockStatus(phone, LOCAL, block.id, 'done', device('p2', '2026-11-11T10:00:00.000Z'));
+      setBlockStatus(tablet, LOCAL, block.id, 'skipped', device('t', '2026-11-11T10:05:00.000Z'));
+      await syncOnce(phone, remote, ids);
+      await syncOnce(tablet, remote, ids);
+      await syncOnce(phone, remote, ids);
+      for (const db of [phone, tablet]) {
+        expect((await getBlock(db, LOCAL, block.id))?.status).toBe('skipped');
+        expect(await listXpEvents(db, LOCAL)).toEqual([]);
+      }
+      expect(remote.rows('xp_events')).toEqual([]);
+    });
+
     it('stari duplikat (već sinkroniziran) ukloni se pri sljedećem syncu', async () => {
       const { db, remote } = await setup();
       const block = await createBlock(db, LOCAL, blockInput, device('p', '2026-11-11T07:00:00.000Z'));

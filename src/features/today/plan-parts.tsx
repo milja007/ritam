@@ -49,10 +49,13 @@ export function DraftRow({
   draft,
   onEdit,
   onRemove,
+  disabled = false,
 }: {
   draft: BlockDraft;
   onEdit: () => void;
   onRemove: () => void;
+  /** Dok se popis slaže (`plan-day`): prijedlog nastaje iz stavki kakve su bile na početku. */
+  disabled?: boolean;
 }) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
@@ -66,8 +69,10 @@ export function DraftRow({
           time,
         })}
         accessibilityHint={t('today.editBlockHint')}
+        accessibilityState={{ disabled }}
+        disabled={disabled}
         onPress={onEdit}
-        style={({ pressed }) => [styles.rowMain, { opacity: pressed ? 0.7 : 1 }]}>
+        style={({ pressed }) => [styles.rowMain, { opacity: disabled ? 0.45 : pressed ? 0.7 : 1 }]}>
         <Text variant="caption" tone="accent">
           {time} · {t(`today.kind.${draft.kind}`)}
         </Text>
@@ -79,6 +84,7 @@ export function DraftRow({
         accessibilityLabel={t('evening.tomorrow.removeLabel', {
           title: draft.title,
         })}
+        disabled={disabled}
         onPress={onRemove}
       />
     </View>

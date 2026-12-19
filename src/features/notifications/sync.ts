@@ -54,7 +54,7 @@ export type SyncResult = { cancelled: number; scheduled: number };
 export type MorningText = (date: string) => NotificationText | null;
 
 /**
- * Večernji podsjetnik za dan (17d): tekst prema onome što fali, `'skip'` = ništa ne fali pa se
+ * Večernji podsjetnik za dan upita (17d; i kad obavijest stiže iza ponoći): tekst prema onome što fali, `'skip'` = ništa ne fali pa se
  * taj dan ne šalje, `null` → opći tekst.
  */
 export type EveningText = (date: string) => NotificationText | 'skip' | null;
@@ -83,7 +83,7 @@ export async function syncDailyNotifications(
     return null;
   };
   const desired = triggers.flatMap((trigger) => {
-    const custom = customText(trigger.kind, trigger.date);
+    const custom = customText(trigger.kind, trigger.day);
     if (custom === 'skip') return [];
     const text = custom ?? texts[trigger.kind];
     const id = triggerIdWithContent(trigger.id, notificationKey(text, trigger.fireAt));

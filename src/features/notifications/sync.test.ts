@@ -116,6 +116,16 @@ describe('syncDailyNotifications', () => {
     expect(todayIds()).toEqual([]);
   });
 
+  it('večernji tekst iza ponoći traži se za dan upita, ne za dan okidanja', async () => {
+    const scheduler = new FakeScheduler();
+    const late = { ...SETTINGS, eveningNotifTime: '00:30' };
+    const body = (date: string) => ({ title: 'Večer', body: date });
+    await syncDailyNotifications(scheduler, late, NOW, TEXTS, undefined, body);
+    const first = [...scheduler.scheduled.values()].find((request) => request?.identifier.startsWith('evening:'));
+    expect(first?.identifier).toMatch(/^evening:2026-11-10@00:30/);
+    expect(first?.body).toBe('2026-11-09');
+  });
+
   it('jutarnja s tekstom po danu: ključ sadržaja u id-ju, promjena plana je ponovo zakaže', async () => {
     const scheduler = new FakeScheduler();
     let body = 'Danas 2 bloka';

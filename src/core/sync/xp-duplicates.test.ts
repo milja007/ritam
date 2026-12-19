@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import type { XpEvent } from '../domain/xp-event';
-import { duplicateXpIds } from './xp-duplicates';
+import { duplicateXpIds, outdatedXpIds } from './xp-duplicates';
 
 const xp = (id: string, source: XpEvent['source'], sourceId: string | null, minute: number, date = '2026-12-19') => ({
   id,
@@ -47,5 +47,37 @@ describe('duplicateXpIds', () => {
 
   it('stari XP questova se ne dira', () => {
     expect(duplicateXpIds([xp('a', 'quest', 'q', 1), xp('b', 'quest', 'q', 2)])).toEqual([]);
+  });
+});
+
+describe('outdatedXpIds', () => {
+  const at = (minute: number) => `2026-12-19T10:${String(minute).padStart(2, '0')}:00.000Z`;
+  const block = (status: 'done' | 'partial' | 'skipped' | 'planned', minute: number) => ({
+    id: 'blok',
+    kind: 'task' as const,
+    status,
+    updatedAt: at(minute),
+  });
+  const log = (kept: boolean, minute: number) => ({ ruleId: 'z1', date: '2026-12-19', kept, updatedAt: at(minute) });
+
+  it('kasnija prijava „nije odrađeno“ ili „Prekršio“ uklanja XP ranije', () => {
+    expect(outdatedXpIds([xp('a', 'task', 'blok', 1)], [block('skipped', 5)], [])).toEqual(['a']);
+    expect(outdatedXpIds([xp('a', 'rule', 'z1', 1)], [], [log(false, 5)])).toEqual(['a']);
+  });
+
+  it('XP koji odgovara stanju ostaje', () => {
+    expect(outdatedXpIds([xp('a', 'task', 'blok', 1)], [block('done', 5)], [])).toEqual([]);
+    expect(outdatedXpIds([xp('a', 'task', 'blok', 1)], [block('partial', 5)], [])).toEqual([]);
+    expect(outdatedXpIds([xp('a', 'rule', 'z1', 1)], [], [log(true, 5)])).toEqual([]);
+  });
+
+  it('noviji XP od prijave ostaje: njegov blok možda tek stiže', () => {
+    expect(outdatedXpIds([xp('a', 'task', 'blok', 9)], [block('skipped', 5)], [])).toEqual([]);
+    expect(outdatedXpIds([xp('a', 'rule', 'z1', 9)], [], [log(false, 5)])).toEqual([]);
+  });
+
+  it('drugi dan zabrane, Iskrslo i questovi se ne diraju', () => {
+    const events = [xp('a', 'rule', 'z1', 1, '2026-12-18'), xp('b', 'task', null, 1), xp('c', 'quest', 'blok', 1)];
+    expect(outdatedXpIds(events, [block('skipped', 5)], [log(false, 5)])).toEqual([]);
   });
 });

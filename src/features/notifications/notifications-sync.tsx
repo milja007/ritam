@@ -12,6 +12,7 @@ import {
   upcomingTriggers,
   type BlockAction,
 } from '@/core/notifications';
+import { eveningCheckinDate } from '@/core/checkin';
 import { weekDiagnosisNoticeWeek } from '@/core/diagnosis';
 import { isEveningCheckinComplete } from '@/core/gamification';
 import { weekStart } from '@/core/progress';
@@ -71,22 +72,24 @@ async function syncOnce(): Promise<void> {
   const now = new Date();
   const today = localDateOf(now);
   const last = addDays(today, DEFAULT_SCHEDULE_DAYS - 1) ?? today;
-  const tomorrow = addDays(today, 1) ?? today;
-  const horizon = await listBlocksBetween(db, LOCAL_USER_ID, today, last);
-  const todayReport = await getReport(db, LOCAL_USER_ID, 'day', today);
+  // Dan upita: prije 04:00 još jučer — i njegovi blokovi trebaju podsjetniku (i odgodama) iza ponoći.
+  const eveningDay = eveningCheckinDate(now);
+  const dayAfter = addDays(eveningDay, 1) ?? today;
+  const horizon = await listBlocksBetween(db, LOCAL_USER_ID, eveningDay, last);
+  const eveningReport = await getReport(db, LOCAL_USER_ID, 'day', eveningDay);
 
   // Jutarnja obavijest nosi pregled plana tog dana (mijenja se s blokovima), a ponedjeljkom i
   // tjednu dijagnozu dok nije viđena (odluka 82).
   const texts = dailyTexts(t);
   const weekReadyOn = await weekDiagnosisMornings(today, last);
-  // Večernja (17d): za danas samo ako nešto fali, ležeran tekst prema tome; ostali dani opći tekst.
+  // Večernja (17d): za tekući dan upita samo ako nešto fali, ležeran tekst prema tome; ostali dani opći tekst.
   const eveningText = (date: string) => {
-    if (date !== today) return null;
-    const dayBlocks = horizon.filter((block) => block.date === today);
+    if (date !== eveningDay) return null;
+    const dayBlocks = horizon.filter((block) => block.date === eveningDay);
     const needs = eveningReminderNeeds({
       blocks: dayBlocks,
-      tomorrowHasPlan: !needsTodayPlan(horizon.filter((block) => block.date === tomorrow)),
-      diagnosisSeen: todayReport?.seenAt != null,
+      tomorrowHasPlan: !needsTodayPlan(horizon.filter((block) => block.date === dayAfter)),
+      diagnosisSeen: eveningReport?.seenAt != null,
     });
     return eveningReminderText(t, needs, dayBlocks.filter(isUnresolved).length);
   };

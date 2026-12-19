@@ -5,7 +5,7 @@
  * Čista logika: bez React importa.
  */
 import type { BlockKind, ScheduleBlock } from '../domain';
-import { formatClock, parseClock } from '../time/clock';
+import { formatClock, MINUTES_PER_DAY, parseClock } from '../time/clock';
 import { addDays } from '../time/local-date';
 import { isBlockDraftValid, LAST_END, type BlockDraft } from './block-draft';
 import { pickKey } from './learned-picks';
@@ -48,6 +48,15 @@ export function shouldAutoOpenTodayPlan(
 export function todayPlanStart(nowMinutes: number): number {
   const step = TODAY_PLAN_STEP_MINUTES;
   return Math.ceil(Math.max(0, nowMinutes) / step) * step;
+}
+
+/**
+ * Minuta u danu `planDate` kad je sada `today` i `nowMinutes`. Plan otvoren navečer ostaje za svoj
+ * dan i kad prođe ponoć: taj je dan tada cijeli u prošlosti (24:00), pa se stari termini ne mogu
+ * potvrditi kao da su na početku novog dana.
+ */
+export function minutesOnDay(planDate: string, today: string, nowMinutes: number): number {
+  return today > planDate ? MINUTES_PER_DAY : nowMinutes;
 }
 
 /** Zauzeti rasponi istog dana (san, otkazani, premješteni i blokovi preko ponoći se ne gledaju), po početku. */

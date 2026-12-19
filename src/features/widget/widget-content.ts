@@ -10,8 +10,8 @@ import type { WidgetDayInput, WidgetLabels } from '@/core/widget';
 import { getDb } from '@/db/open';
 import { listBlocksForDate, listDayScores, listEveningCheckins, listXpEvents } from '@/db/repos';
 
-/** Tekstovi widgeta u jeziku appa (widget nema i18n). */
-export function widgetLabels(t: TFunction): WidgetLabels {
+/** Tekstovi widgeta u jeziku appa (widget nema i18n); `streak` bira oblik („1 dan“, „4 dana“). */
+export function widgetLabels(t: TFunction, streak: number): WidgetLabels {
   return {
     now: t('widget.now'),
     next: t('widget.next'),
@@ -19,7 +19,7 @@ export function widgetLabels(t: TFunction): WidgetLabels {
     dayDone: t('widget.dayDone'),
     noPlan: t('widget.noPlan'),
     openApp: t('widget.openApp'),
-    streakUnit: t('widget.streakUnit'),
+    streakUnit: t('widget.streakUnit', { count: streak }),
   };
 }
 
@@ -48,7 +48,7 @@ export async function loadWidgetInput(now: Date, t: TFunction, theme: ColorTheme
     blocks,
     score: widgetDayScore(scoreHeadline(history.days, date, history.longestStreak)),
     streak: summary.streak.current,
-    labels: widgetLabels(t),
+    labels: widgetLabels(t, summary.streak.current),
     flame: flamePalettes[theme],
   };
 }

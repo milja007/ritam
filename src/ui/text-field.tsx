@@ -12,6 +12,7 @@ import {
   startDictation,
   stopDictation,
   useDictationState,
+  useStopWhenCleared,
 } from './dictation';
 import { DictationButton } from './dictation-button';
 import { Text } from './text';
@@ -97,6 +98,9 @@ function DictationRow({ input, owner, value, onChangeText, maxLength, editable }
   useEffect(() => {
     if (editable === false) cancelDictation(owner);
   }, [editable, owner]);
+
+  // Ekran je ispraznio polje (npr. „Dodaj“ dok se još sluša) → prestani slušati.
+  useStopWhenCleared(owner, value ?? '');
 
   function toggle() {
     if (mine && dictation.status !== 'idle') {
