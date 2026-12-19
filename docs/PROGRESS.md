@@ -10,6 +10,9 @@ Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu
   2. Stalna zabrana istog naziva, ponovno upisana u onboardingu, ne udvaja se (samo dok nema zapisa).
   3. Razina s računa na novom uređaju samo se zabilježi, bez slavlja za stare razine.
   4. Kad sync pukne na pola, već povučeni podaci ipak se prikažu.
+- Drugi PR (`fix/tipkani-unos-odjava`, gotovo):
+  5. Tipkani unos plana čita vrijeme kako se govori: „u 4 popodne“ = 16:00 (prije 04:00), „u 15 sati“ bez „sati“ u nazivu, „3-5pm“, „at 7am“; „10-15 min“ i „1-2 sata“ su trajanje (prije termin 10:00–15:00), uzima se dulje.
+  6. „Odjavi se“ odjavljuje samo taj uređaj (prije sve uređaje računa) i radi bez mreže.
 - Ostaje: postavke koje je takva prijava već prepisala ne mogu se vratiti; promjena u Profilu napravljena između onboardinga i prve prijave ustupa mjesto postavkama računa.
 
 ## 2026-11-21 · Borna: migracije i deploy gotovi (chat)
