@@ -20,6 +20,7 @@ import {
   SYNC_TABLES,
   chunk,
   duplicateXpIds,
+  outdatedXpIds,
   isRemoteNewer,
   isSyncTable,
   naturalKeyOf,
@@ -340,10 +341,11 @@ export async function pull(
 }
 
 /**
- * Ista nagrada s dva uređaja → ostaje jedan XP zapis (`duplicateXpIds`). Okidači nisu utišani, pa
- * brisanje ide u red i na poslužitelj. Vraća broj uklonjenih.
+ * Ista nagrada s dva uređaja → ostaje jedan XP zapis (`duplicateXpIds`), a nagrada koju je pobila
+ * kasnija prijava s drugog uređaja se uklanja (`outdatedXpIds`). Okidači nisu utišani, pa brisanje
+ * ide u red i na poslužitelj. Vraća broj uklonjenih.
  */
-export function removeDuplicateXp(db: RitamDb, localUserId: string): number {
+export function reconcileXp(db: RitamDb, localUserId: string): number {
   return db.transaction((tx) => {
     const { id, date, source, sourceId, updatedAt, userId } = schema.xpEvents;
     const events = tx
@@ -351,9 +353,23 @@ export function removeDuplicateXp(db: RitamDb, localUserId: string): number {
       .from(schema.xpEvents)
       .where(eq(userId, localUserId))
       .all();
-    const duplicates = duplicateXpIds(events);
-    for (const duplicate of duplicates) deleteById(tx, 'xp_events', duplicate);
-    return duplicates.length;
+    const { scheduleBlocks: blocks, ruleLogs: logs } = schema;
+    const outdated = outdatedXpIds(
+      events,
+      tx
+        .select({ id: blocks.id, kind: blocks.kind, status: blocks.status, updatedAt: blocks.updatedAt })
+        .from(blocks)
+        .where(eq(blocks.userId, localUserId))
+        .all(),
+      tx
+        .select({ ruleId: logs.ruleId, date: logs.date, kept: logs.kept, updatedAt: logs.updatedAt })
+        .from(logs)
+        .where(and(eq(logs.userId, localUserId), eq(logs.kept, false)))
+        .all(),
+    );
+    const removed = new Set([...duplicateXpIds(events), ...outdated]);
+    for (const xpId of removed) deleteById(tx, 'xp_events', xpId);
+    return removed.size;
   });
 }
 
@@ -451,7 +467,7 @@ export async function syncOnce(
     seeded = true;
   }
   const pulled = await pull(db, remote, ids.localUserId, onChange);
-  pulled.removedLocally += removeDuplicateXp(db, ids.localUserId);
+  pulled.removedLocally += reconcileXp(db, ids.localUserId);
   const pushed = await push(db, remote, ids.remoteUserId);
   const finishedAt = now().toISOString();
   setState(db, LAST_SYNC, finishedAt);

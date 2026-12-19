@@ -12,4 +12,4 @@ export {
 } from './rows';
 export { chunk, planPush, type PushPlan, type QueueEntry, type QueueOp } from './queue';
 export { sameJson, stableJson } from './stable-json';
-export { duplicateXpIds, xpAwardKey } from './xp-duplicates';
+export { duplicateXpIds, outdatedXpIds, xpAwardKey } from './xp-duplicates';
