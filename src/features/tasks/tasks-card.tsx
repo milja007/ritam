@@ -67,7 +67,7 @@ export function TasksCard({ weekStart, dates, today, nowMinutes, blocks, onBlock
 
   function propose() {
     if (settings.settings === null) return;
-    setProposal(placeWeekTasks(tasks, placementDays(dates, today, nowMinutes, settings.settings, blocks)));
+    setProposal(placeWeekTasks(tasks, placementDays(dates, today, nowMinutes, settings.settings, blocks), blocks));
   }
 
   return (

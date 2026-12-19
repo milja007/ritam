@@ -2,14 +2,14 @@
 
 Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu u `docs/PROGRESS-ARCHIVE.md` (sesije ga ne čitaju, osim `grep` za konkretan detalj).
 
-## 2026-12-19 · Sesija 09:43 — večernji upit sa starim podacima, premještene aktivnosti
-- #1: Codex odobrio #92, #93 i #94 bez nalaza; nema Borninih odgovora ni bug issueja; #83 je Bornin. Expo: `latest` je i dalje 58.1.4 (pitanje 96).
+## 2026-12-19 · Sesija 12:43 — termini tjednih zadataka, osvježavanje nakon synca
+- #1: nema novih Codexovih zahtjeva (#95 čeka pregled), Borninih odgovora ni bug issueja; #83 je Bornin. Expo `latest` i dalje 58.1.4 (pitanje 96).
 - Nalazi i plan = napravljeno (bez migracije, paketa i native promjena):
-  1. Upit je učitao aktivnosti pri otvaranju appa, pa plan složen kasnije (ili Iskrslo, uređivanje, nove zabrane) nije ulazio u checklist dok se nešto ne prijavi → osvježava se na svaku promjenu dana i pri povratku na tab.
-  2. Ponovno spremanje upita vraćalo je stari odgovor preko aktivnosti naknadno prijavljene na Danu i brisalo joj XP → takva aktivnost kreće od novog statusa, odabrani „kad kasnije?“ ostaje.
-  3. Aktivnost premještena kroz „Iskrslo“ ostajala je „Trenutno“/„Sljedeće“ na Danu i widgetu → na traci piše „Premješteno“, ne traje i ne može se „vratiti“ (duplikat).
-  4. Otkazane i premještene aktivnosti zauzimale su termin u prijedlozima (novi blok, plan za danas/sutra, „Složi mi dan“) → ne zauzimaju ga.
-- Ostaje: stavka upita (komentar u dijagnozi) ne mijenja se dok se upit ponovo ne spremi.
+  1. „Predloži termine“ usred tjedna nije brojio termine iz prošlih dana: zadatak 3× tjedno, odrađen u pon i sri, u četvrtak je dobio još tri → broje se svi blokovi tjedna, a razmak se računa i od prošlih dana.
+  2. Kad je večerašnji krevet već prošao, prijedlog je nudio termin do 23:59 → danas više nema mjesta (krevet poslije ponoći radi kao prije).
+  3. Ciljevi, tjedni zadaci i zabrane na otvorenom tabu nisu se osvježili kad sync donese promjene → slušaju `useProgressVersion`, kao questovi i san.
+  4. Plan spremljen prije 04:00 (tada je „sutra“ današnji dan) nije osvježio widget → javlja `notifyBlocksChanged`.
+- Uočeno, nije mijenjano: stanje novca oduzima i potrošnju upisanu isti dan prije unosa stanja (tako piše uz polje).
 
 ## 2026-11-21 · Borna: migracije i deploy gotovi (chat)
 - Odgovor na 84 i 77 (Borna, chat 2026-11-21): na Macu primijenjeno svih 7 remote migracija (`db push`, dry-run prije i poslije), deployani `plan-day`, `parse-input`, `write-report`; `ANTHROPIC_API_KEY` postoji. Claude provjerio preko Supabase MCP-a (samo čitanje): remote ima 14 migracija do `20261119030000_income`, sve 3 funkcije `ACTIVE`, verzija 2.
@@ -17,6 +17,7 @@ Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu
 - iOS dev build radi na simulatoru (iPhone 17 Pro): Profil, orb-plamen, rang, teme OK; Zdravlje uključeno. Lokalni `.env` s `EXPO_PUBLIC_FEATURE_AUTH=1` (sync smije biti uključen jer je 84 riješeno).
 - Još na uređaju: magic link, stvarni „Složi mi dan“, san iz Healtha. `expo install --check`: 14 Expo paketa ima noviji SDK 58 patch — zaseban PR.
 
+- Sesija 09:43 (2026-12-19, večernji upit sa starim podacima, premještene aktivnosti) je u arhivi.
 - Sesija 06:43 (2026-12-19, obavijesti sa zastarjelim tekstom ili satom) je u arhivi.
 - Sesija 00:43 (2026-12-19, utrke dvaju uređaja u syncu) je u arhivi.
 - Sesija 21:43 (2026-12-18, Ž13 listanje godina) je u arhivi.

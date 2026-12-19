@@ -81,9 +81,12 @@ function busyOf(blocks: readonly BlockLike[]): Interval[] {
 }
 
 function dayBounds(day: PlacementDay): Interval {
-  const from = Math.max(planStartMinutes(day.wakeTime), roundUp(day.notBefore ?? 0));
+  const morning = planStartMinutes(day.wakeTime);
+  const from = Math.max(morning, roundUp(day.notBefore ?? 0));
   const bed = day.bedtime === null ? null : parseClock(day.bedtime);
-  const to = bed !== null && bed > from ? bed : LAST_END;
+  // Krevet je poslije ponoći samo ako je prije jutra tog dana — ne i kad je večeras već prošao
+  // (tada danas više nema mjesta).
+  const to = bed !== null && bed > morning ? bed : LAST_END;
   return { start: from, end: to };
 }
 
@@ -153,20 +156,26 @@ function spacing(date: string, used: readonly string[]): number {
  * buđenja + 30 min i kreveta, bez preklapanja (uz razmak 10 min). Dani se biraju što ravnomjernije
  * (najveći razmak od već korištenih dana, pa raniji). Visoka i srednja energija → najranije u
  * prozoru, niska → najkasnije. Što ne stane, vraća se s razlogom.
+ *
+ * `weekBlocks` su svi blokovi tjedna, i prošlih dana: `days` počinje od danas, a termini odrađeni
+ * ranije u tjednu također se broje u `timesPerWeek` i u razmak između dana.
  */
-export function placeWeekTasks(tasks: readonly Task[], days: readonly PlacementDay[]): WeekTaskPlan {
+export function placeWeekTasks(
+  tasks: readonly Task[],
+  days: readonly PlacementDay[],
+  weekBlocks: readonly BlockLike[],
+): WeekTaskPlan {
   const ordered = [...days].sort((a, b) => a.date.localeCompare(b.date));
   const busy = new Map<string, Interval[]>(ordered.map((day) => [day.date, busyOf(day.blocks)]));
   const bounds = new Map<string, Interval>(ordered.map((day) => [day.date, dayBounds(day)]));
-  const allBlocks = ordered.flatMap((day) => day.blocks);
   const placements: TaskPlacement[] = [];
   const unplaced: UnplacedTask[] = [];
 
   for (const task of [...tasks].sort(byUrgency)) {
-    const progress = taskProgress(task, allBlocks);
+    const progress = taskProgress(task, weekBlocks);
     let missing = Math.max(0, task.timesPerWeek - progress.placed);
     if (missing === 0) continue;
-    const used = allBlocks
+    const used = weekBlocks
       .filter((block) => block.taskId === task.id && COUNTED.includes(block.status))
       .map((block) => block.date);
     const candidates = ordered.filter(

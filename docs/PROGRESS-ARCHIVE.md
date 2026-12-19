@@ -4,6 +4,15 @@ Puni stari dnevnik, premješten iz `docs/PROGRESS.md` radi uštede konteksta. Au
 
 Najnovije na vrhu. Svaka sesija: datum · korak · što je napravljeno · što je sljedeće · problemi/odluke.
 
+## 2026-12-19 · Sesija 09:43 — večernji upit sa starim podacima, premještene aktivnosti
+- #1: Codex odobrio #92, #93 i #94 bez nalaza; nema Borninih odgovora ni bug issueja; #83 je Bornin. Expo: `latest` je i dalje 58.1.4 (pitanje 96).
+- Nalazi i plan = napravljeno (bez migracije, paketa i native promjena):
+  1. Upit je učitao aktivnosti pri otvaranju appa, pa plan složen kasnije (ili Iskrslo, uređivanje, nove zabrane) nije ulazio u checklist dok se nešto ne prijavi → osvježava se na svaku promjenu dana i pri povratku na tab.
+  2. Ponovno spremanje upita vraćalo je stari odgovor preko aktivnosti naknadno prijavljene na Danu i brisalo joj XP → takva aktivnost kreće od novog statusa, odabrani „kad kasnije?“ ostaje.
+  3. Aktivnost premještena kroz „Iskrslo“ ostajala je „Trenutno“/„Sljedeće“ na Danu i widgetu → na traci piše „Premješteno“, ne traje i ne može se „vratiti“ (duplikat).
+  4. Otkazane i premještene aktivnosti zauzimale su termin u prijedlozima (novi blok, plan za danas/sutra, „Složi mi dan“) → ne zauzimaju ga.
+- Ostaje: stavka upita (komentar u dijagnozi) ne mijenja se dok se upit ponovo ne spremi.
+
 ## 2026-12-19 · Sesija 06:43 — obavijesti sa zastarjelim tekstom ili satom
 - #1: nema otvorenih zahtjeva, Borninih odgovora ni bug issueja; #92 i #93 još bez Codexova pregleda. Expo: `latest` je i dalje 58.1.4 (pitanje 96).
 - Nalaz: id zakazane obavijesti nosio je samo lokalni dan i sat, pa je nakon promjene naziva ili kraja aktivnosti podsjetnik stizao sa starim tekstom, nakon promjene jezika do 7 dana na starom jeziku, a nakon puta u drugu vremensku zonu u krivi sat (okidač je apsolutni trenutak na iOS-u i Androidu).

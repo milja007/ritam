@@ -5,6 +5,7 @@ import type { Task } from '@/core/domain';
 import { LOCAL_USER_ID } from '@/core/user/local-user';
 import { getDb } from '@/db/open';
 import { listTasks } from '@/db/repos';
+import { useProgressVersion } from '@/features/progress';
 
 type Loaded = { key: string } & ({ status: 'ready'; tasks: Task[] } | { status: 'error'; tasks: null });
 
@@ -13,11 +14,13 @@ export type TasksState =
 
 /**
  * Tjedni zadaci iz lokalne baze. Ponovo se učitaju pri povratku na tab, kad se tjedan promijeni
- * (strelice) i na `reload()` (nakon svake promjene na kartici).
+ * (strelice) i na `reload()` (nakon svake promjene na kartici), te kad sync donese promjene s
+ * drugog uređaja (`notifyProgressChanged`).
  */
 export function useTasks(weekStart: string): TasksState & { reload: () => void } {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [version, setVersion] = useState(0);
+  const progressVersion = useProgressVersion();
   const reload = useCallback(() => setVersion((v) => v + 1), []);
 
   useFocusEffect(reload);
@@ -36,7 +39,7 @@ export function useTasks(weekStart: string): TasksState & { reload: () => void }
     return () => {
       active = false;
     };
-  }, [weekStart, version]);
+  }, [weekStart, version, progressVersion]);
 
   // Zadaci drugog tjedna (prije nego se novi učitaju) se ne prikazuju.
   const state: TasksState =
