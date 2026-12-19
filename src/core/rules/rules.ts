@@ -119,7 +119,8 @@ const MAX_STREAK_DAYS = 3660;
  * Niz po zabrani. Dani kad zabrana ne vrijedi se preskaču (ne prekidaju niz). „Držao sam se“
  * povećava niz, „Prekršio sam“ ga prekida. Prošli dan kad je vrijedila, a nije zapisan, prekida
  * niz; današnji nezapisani dan ne prekida (večernji upit još nije stigao). Bez kazni: prekid samo
- * vraća tekući niz na nulu, najbolji ostaje.
+ * vraća tekući niz na nulu, najbolji ostaje. `today` je dan večernjeg upita (prije 04:00 jučer):
+ * dok se jučerašnji upit još može ispuniti, niz nije prekinut.
  */
 export function ruleStreak(
   rule: RuleWhen,

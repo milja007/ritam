@@ -243,6 +243,7 @@ export function MonthScreen() {
             periodStart={`${month}-01`}
             periodEnd={dates[dates.length - 1] ?? `${month}-01`}
             today={now.date}
+            checkinDay={now.eveningDate}
           />
 
           {future ? null : (

@@ -98,6 +98,27 @@ describe('saveEveningCheckin', () => {
     expect(await listBlocksForDate(db, USER, '2026-11-10')).toEqual([]);
   });
 
+  it('zamjenjuje XP upita i zabrane tog dana i kad ga je upisao upit s drugog uređaja', async () => {
+    const { db, deps, phone } = await setup();
+    const stamp = { userId: USER, createdAt: '2026-11-09T18:00:00.000Z', updatedAt: '2026-11-09T18:00:00.000Z' };
+    db.insert(xpEvents)
+      .values([
+        { ...stamp, id: 'x-checkin', date: DATE, source: 'checkin', sourceId: 'drugi-upit', amount: 15 },
+        { ...stamp, id: 'x-rule', date: DATE, source: 'rule', sourceId: phone.id, amount: 20 },
+        { ...stamp, id: 'x-dan-prije', date: '2026-11-08', source: 'checkin', sourceId: 'stari', amount: 15 },
+      ])
+      .run();
+    saveEveningCheckin(
+      db,
+      USER,
+      { date: DATE, items: [], rules: [{ ruleId: phone.id, kept: false, trigger: '' }], rating: 4, note: '' },
+      deps,
+    );
+    const xp = await listXpEvents(db, USER);
+    expect(xp.filter((event) => event.date === DATE).map((event) => event.source)).toEqual(['checkin']);
+    expect(xp.some((event) => event.id === 'x-dan-prije')).toBe(true);
+  });
+
   it('sprema checkin, stavke, zapise zabrana, statuse blokova i XP', async () => {
     const { db, deps, work, gym, meeting, phone, sugar } = await setup();
     const draft: EveningDraft = {

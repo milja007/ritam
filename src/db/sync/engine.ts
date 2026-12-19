@@ -6,6 +6,7 @@
  *   primjenjuju se samo kad su noviji od lokalnih (zadnji `updatedAt` pobjeđuje), zatim tombstoni.
  * - Utrka s drugim uređajem: redak čiji roditelj još nije stigao zadržava kursor (ponovno se čita
  *   u sljedećem prolazu), a lokalni redak noviji od onoga na poslužitelju vraća se u red.
+ * - Nakon pulla: ista XP nagrada s dva uređaja svodi se na jedan zapis (`xp_events` nema prirodni ključ).
  * - Push: brisanja (dijete → roditelj), pa upserti (roditelj → dijete); unos se uklanja iz reda
  *   samo ako se nije mijenjao tijekom slanja.
  */
@@ -16,6 +17,7 @@ import {
   NATURAL_KEYS,
   SYNC_TABLES,
   chunk,
+  duplicateXpIds,
   isRemoteNewer,
   isSyncTable,
   naturalKeyOf,
@@ -263,6 +265,24 @@ export async function pull(db: RitamDb, remote: RemoteStore, localUserId: string
   return result;
 }
 
+/**
+ * Ista nagrada s dva uređaja → ostaje jedan XP zapis (`duplicateXpIds`). Okidači nisu utišani, pa
+ * brisanje ide u red i na poslužitelj. Vraća broj uklonjenih.
+ */
+export function removeDuplicateXp(db: RitamDb, localUserId: string): number {
+  return db.transaction((tx) => {
+    const { id, date, source, sourceId, updatedAt, userId } = schema.xpEvents;
+    const events = tx
+      .select({ id, date, source, sourceId, updatedAt })
+      .from(schema.xpEvents)
+      .where(eq(userId, localUserId))
+      .all();
+    const duplicates = duplicateXpIds(events);
+    for (const duplicate of duplicates) deleteById(tx, 'xp_events', duplicate);
+    return duplicates.length;
+  });
+}
+
 export type PushResult = { upserted: number; deleted: number };
 
 export async function push(db: RitamDb, remote: RemoteStore, remoteUserId: string): Promise<PushResult> {
@@ -356,6 +376,7 @@ export async function syncOnce(
     seeded = true;
   }
   const pulled = await pull(db, remote, ids.localUserId);
+  pulled.removedLocally += removeDuplicateXp(db, ids.localUserId);
   const pushed = await push(db, remote, ids.remoteUserId);
   const finishedAt = now().toISOString();
   setState(db, LAST_SYNC, finishedAt);

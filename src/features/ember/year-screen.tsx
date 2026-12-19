@@ -212,6 +212,7 @@ export function YearScreen() {
             periodStart={`${year}-01-01`}
             periodEnd={`${year}-12-31`}
             today={now.date}
+            checkinDay={now.eveningDate}
           />
 
           {isCurrent && lastYearReport.diagnosis !== null && report.diagnosis === null ? (

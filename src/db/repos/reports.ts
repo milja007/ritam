@@ -62,7 +62,6 @@ import {
   scheduleBlockSchema,
   selectedScoreAreas,
   settingsSchema,
-  trackerEntrySchema,
   xpEventSchema,
   type LocalDate,
   type Report,
@@ -88,6 +87,7 @@ import {
 import type { RitamTx } from './block-xp';
 import { listDayScores } from './day-scores';
 import { defaultRepoDeps, type RepoDeps } from './deps';
+import { parseTrackerEntry } from './trackers';
 
 const reportOf = (userId: string, period: ReportPeriod, periodStart: LocalDate) =>
   and(eq(reports.userId, userId), eq(reports.period, period), eq(reports.periodStart, periodStart));
@@ -208,7 +208,7 @@ function readDayStats(
     .from(trackerEntries)
     .where(and(eq(trackerEntries.userId, userId), eq(trackerEntries.date, date)))
     .all()
-    .map((row) => trackerEntrySchema.parse(row));
+    .flatMap(parseTrackerEntry);
 
   return dayStats({
     date,

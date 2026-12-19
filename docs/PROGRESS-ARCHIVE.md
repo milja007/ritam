@@ -4,6 +4,13 @@ Puni stari dnevnik, premješten iz `docs/PROGRESS.md` radi uštede konteksta. Au
 
 Najnovije na vrhu. Svaka sesija: datum · korak · što je napravljeno · što je sljedeće · problemi/odluke.
 
+## 2026-12-19 · Sesija 15:43 — dijagnoze: dva uređaja, viđeno, svježi podaci
+- #1: nema novih Codexovih zahtjeva (#95 i #96 čekaju pregled), Borninih odgovora ni bug issueja; #83 je Bornin. Expo `latest` i dalje 58.1.4 (pitanje 96).
+- Plan (bez migracije, paketa i native promjena), dva PR-a:
+  1. `fix/dijagnoza-jsonb` (PR #97): Postgres `jsonb` mijenja redoslijed ključeva, a dijagnoze su se uspoređivale kroz `JSON.stringify`. Na drugom uređaju ista dijagnoza izgledala je promijenjeno: brisao se odgovor na tjedni prijedlog i tekst modela, pa se to syncom vraćalo i na prvi → usporedba ne ovisi o redoslijedu (`stableJson`). Dnevna dijagnoza bez promjene više ne piše.
+  2. `fix/dijagnoza-vidjeno` (gotovo): dijagnoza je viđena gdje god se prikaže (prije je iz arhive i nakon upita poslije ponoći ostajala s točkom); arhiva na Profilu i kartica na Danu osvježe se same; današnja i jučerašnja dijagnoza prate promjene nakon upita, starije ostaju kakve su bile; noć iz Healtha čita se ponovo pri povratku u app; isto stanje novca može se ponovo potvrditi, a smije biti 0 ili u minusu.
+- Uočeno, nije mijenjano: promjena cilja sna ili kalorija mijenja i rezultate prošlih dana (uz upit se sprema samo snimka područja); snimka ciljeva tražila bi migraciju.
+
 ## 2026-12-19 · Sesija 12:43 — termini tjednih zadataka, osvježavanje nakon synca
 - #1: nema novih Codexovih zahtjeva (#95 čeka pregled), Borninih odgovora ni bug issueja; #83 je Bornin. Expo `latest` i dalje 58.1.4 (pitanje 96).
 - Nalazi i plan = napravljeno (bez migracije, paketa i native promjena):
