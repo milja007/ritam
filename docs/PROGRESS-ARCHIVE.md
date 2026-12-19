@@ -4,6 +4,12 @@ Puni stari dnevnik, premješten iz `docs/PROGRESS.md` radi uštede konteksta. Au
 
 Najnovije na vrhu. Svaka sesija: datum · korak · što je napravljeno · što je sljedeće · problemi/odluke.
 
+## 2026-12-19 · Sesija 06:43 — obavijesti sa zastarjelim tekstom ili satom
+- #1: nema otvorenih zahtjeva, Borninih odgovora ni bug issueja; #92 i #93 još bez Codexova pregleda. Expo: `latest` je i dalje 58.1.4 (pitanje 96).
+- Nalaz: id zakazane obavijesti nosio je samo lokalni dan i sat, pa je nakon promjene naziva ili kraja aktivnosti podsjetnik stizao sa starim tekstom, nakon promjene jezika do 7 dana na starom jeziku, a nakon puta u drugu vremensku zonu u krivi sat (okidač je apsolutni trenutak na iOS-u i Androidu).
+- Napravljeno: id nosi ključ teksta i trenutka (`notificationKey`), pa usklađivanje takve obavijesti zakaže ponovo; stari id-jevi bez ključa zamijene se pri prvom otvaranju. Bez migracije, paketa i native promjena.
+- Ostaje: već odgođeni podsjetnik (15 min) zadržava stari naziv; u drugoj zoni obavijesti se usklade tek kad se app otvori.
+
 ## 2026-12-19 · Sesija 00:43 — sync: utrke dvaju uređaja
 - #1: nema otvorenih zahtjeva, Borninih odgovora ni bug issueja; #92 još bez Codexova pregleda. Expo: `latest` je i dalje 58.1.4, 59.0.5 je `next` (pitanje 96).
 - Nalaz (pregled `src/db/sync` jer sync od 2026-11-21 smije biti uključen): (1) stavka čiji dan drugi uređaj pošalje usred našeg pulla preskočila se, a kursor otišao dalje → nikad ne bi stigla; (2) push starijeg retka odmah nakon tuđeg novijeg ostavljao je uređaje trajno različitima.
