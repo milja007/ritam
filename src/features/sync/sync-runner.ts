@@ -1,12 +1,15 @@
 import { useSyncExternalStore } from 'react';
 
+import { levelProgress, totalXp } from '@/core/gamification';
 import { LOCAL_USER_ID } from '@/core/user/local-user';
 import { getDb } from '@/db/open';
+import { listXpEvents } from '@/db/repos';
 import { AccountMismatchError, lastSyncAt, syncOnce } from '@/db/sync';
 import { getSupabase } from '@/features/auth/supabase';
 import { notifyBlocksChanged, syncNotificationsNow } from '@/features/notifications';
 import { notifyProgressChanged } from '@/features/progress';
 import { loadSettings } from '@/features/settings';
+import { acknowledgeLevel } from '@/features/unlocks/level-up-store';
 
 import { createSupabaseRemote } from './supabase-remote';
 
@@ -58,19 +61,22 @@ async function runOnce(): Promise<void> {
   if (!userId) return;
 
   publish({ state: 'syncing', error: null });
+  // Prolaz može puknuti nakon što je dio podataka već zapisan — ekrani ih svejedno trebaju pokazati.
+  let changed = false;
+  let historyArrived = false;
   try {
-    const result = await syncOnce(getDb(), createSupabaseRemote(supabase), {
-      localUserId: LOCAL_USER_ID,
-      remoteUserId: userId,
-    });
+    const result = await syncOnce(
+      getDb(),
+      createSupabaseRemote(supabase),
+      { localUserId: LOCAL_USER_ID, remoteUserId: userId },
+      undefined,
+      (change) => {
+        changed = true;
+        if (change.table === 'xp_events' && change.firstPull) historyArrived = true;
+      },
+    );
+    if (result.removedLocally > 0) changed = true;
     publish({ state: 'idle', lastSyncAt: result.finishedAt, error: null, accountMismatch: false });
-    if (result.applied > 0 || result.removedLocally > 0) {
-      // Podaci s drugog uređaja: osvježi ekrane, postavke (jezik, tema) i obavijesti.
-      await loadSettings().catch((error: unknown) => console.error('Reloading settings after sync failed', error));
-      notifyBlocksChanged();
-      notifyProgressChanged();
-      void syncNotificationsNow();
-    }
   } catch (error) {
     if (error instanceof AccountMismatchError) {
       // Očekivano stanje, ne kvar: ništa nije poslano ni povučeno. Bez loga svakih 10 s.
@@ -79,7 +85,23 @@ async function runOnce(): Promise<void> {
     }
     console.error('Sync failed', error);
     publish({ state: 'error', error: error instanceof Error ? error.message : String(error), accountMismatch: false });
+  } finally {
+    if (changed) await showRemoteChanges(historyArrived);
   }
+}
+
+/** Podaci s drugog uređaja: osvježi ekrane, postavke (jezik, tema) i obavijesti. */
+async function showRemoteChanges(historyArrived: boolean): Promise<void> {
+  // Razina s računa nije osvojena sada: novi uređaj je samo zabilježi, bez slavlja.
+  if (historyArrived) {
+    await listXpEvents(getDb(), LOCAL_USER_ID)
+      .then((events) => acknowledgeLevel(levelProgress(totalXp(events)).level))
+      .catch((error: unknown) => console.error('Recording the synced level failed', error));
+  }
+  await loadSettings().catch((error: unknown) => console.error('Reloading settings after sync failed', error));
+  notifyBlocksChanged();
+  notifyProgressChanged();
+  void syncNotificationsNow();
 }
 
 /** Pokreni sync sada (pri pokretanju, povratku u prvi plan, prijavi, ili na dodir). */

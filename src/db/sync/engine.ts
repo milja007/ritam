@@ -4,13 +4,15 @@
  * - Red promjena (`sync_queue`) pune SQLite okidači pri svakom upisu u 11 tablica.
  * - Pull: retci promijenjeni na poslužitelju nakon kursora (`synced_at` postavlja poslužitelj),
  *   primjenjuju se samo kad su noviji od lokalnih (zadnji `updatedAt` pobjeđuje), zatim tombstoni.
+ * - Prva prijava na novom uređaju: onboarding je tamo već spremio zadane postavke s novijim vremenom, ali
+ *   postavke računa su starije po nastanku i vrijede; ista stalna zabrana iz onboardinga se ne udvaja.
  * - Utrka s drugim uređajem: redak čiji roditelj još nije stigao zadržava kursor (ponovno se čita
  *   u sljedećem prolazu), a lokalni redak noviji od onoga na poslužitelju vraća se u red.
  * - Nakon pulla: ista XP nagrada s dva uređaja svodi se na jedan zapis (`xp_events` nema prirodni ključ).
  * - Push: brisanja (dijete → roditelj), pa upserti (roditelj → dijete); unos se uklanja iz reda
  *   samo ako se nije mijenjao tijekom slanja.
  */
-import { eq, getTableColumns, inArray } from 'drizzle-orm';
+import { and, eq, getTableColumns, inArray, isNull } from 'drizzle-orm';
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
 
 import {
@@ -108,6 +110,20 @@ export type ApplyResult = {
   firstOrphan: number | null;
 };
 
+export type ApplyOptions = {
+  /** Ovaj uređaj još nije primio nijedan redak te tablice s računa (prva prijava). */
+  firstPull?: boolean;
+};
+
+/**
+ * Pri prvoj prijavi postavke računa vrijede ako su nastale prije lokalnih: lokalne su tada upravo iz
+ * onboardinga na novom uređaju (nužan prije prijave) i novije su samo po vremenu. Inače bi zadane
+ * vrijednosti prepisale trackere, ciljeve i vremena na svim uređajima.
+ */
+function accountSettingsWin(table: SyncTable, local: Row, remote: Row): boolean {
+  return table === 'settings' && isRemoteNewer(String(remote.createdAt), String(local.createdAt));
+}
+
 /**
  * Primjenjuje retke s poslužitelja na lokalnu bazu (okidači reda utišani).
  * Pravila: lokalno brisanje na čekanju pobjeđuje; inače zadnji `updatedAt` pobjeđuje. Sudar
@@ -115,7 +131,13 @@ export type ApplyResult = {
  * remote redak ide u red za brisanje. Lokalni redak noviji od remotea, a kojeg nema u redu, znači
  * da ga je drugi uređaj prepisao starijim (push između našeg pulla i njegova) — ide ponovno u red.
  */
-export function applyRemoteRows(db: RitamDb, table: SyncTable, remoteRows: readonly Row[], localUserId: string): ApplyResult {
+export function applyRemoteRows(
+  db: RitamDb,
+  table: SyncTable,
+  remoteRows: readonly Row[],
+  localUserId: string,
+  options: ApplyOptions = {},
+): ApplyResult {
   const columns = Object.keys(columnsOf(table));
   const naturalKey = NATURAL_KEYS[table];
   let applied = 0;
@@ -163,7 +185,8 @@ export function applyRemoteRows(db: RitamDb, table: SyncTable, remoteRows: reado
             (local) => local.id !== id && naturalKeyOf(local, naturalKey) === key,
           );
           if (clash) {
-            if (isRemoteNewer(String(clash.updatedAt), updatedAt)) {
+            const accountWins = options.firstPull === true && accountSettingsWin(table, clash, row);
+            if (accountWins || isRemoteNewer(String(clash.updatedAt), updatedAt)) {
               deleteById(tx, table, String(clash.id));
               // Lokalni redak nikad ne smije stići na poslužitelj (tamo je noviji).
               dropQueued(tx, table, String(clash.id));
@@ -208,19 +231,70 @@ function cursorOf(row: Row): PullCursor {
   return { at: String(row.synced_at), id: String(row.id) };
 }
 
+const normalTitle = (title: string) => title.trim().replace(/\s+/g, ' ').toLocaleLowerCase();
+
+/**
+ * Prva prijava: stalna zabrana koju je korisnik u onboardingu novog uređaja ponovno upisao, a račun
+ * je već ima (isti naziv), uklanja se lokalno dok još nema zapisa. Na poslužitelju nikad nije bila.
+ */
+function dropRepeatedRules(db: RitamDb, remoteRows: readonly Row[], localUserId: string): number {
+  const accountIds = new Set(remoteRows.map((row) => String(row.id)));
+  return db.transaction((tx) => {
+    const standing = tx
+      .select({ id: schema.rules.id, title: schema.rules.title })
+      .from(schema.rules)
+      .where(and(eq(schema.rules.userId, localUserId), isNull(schema.rules.period)))
+      .all();
+    const accountTitles = new Set(
+      standing.filter((rule) => accountIds.has(rule.id)).map((rule) => normalTitle(rule.title)),
+    );
+    const repeated = standing.filter((rule) => {
+      if (accountIds.has(rule.id) || !accountTitles.has(normalTitle(rule.title))) return false;
+      const log = tx.select({ id: schema.ruleLogs.id }).from(schema.ruleLogs).where(eq(schema.ruleLogs.ruleId, rule.id));
+      return log.limit(1).all().length === 0;
+    });
+    setState(tx, APPLYING_REMOTE, '1');
+    try {
+      for (const rule of repeated) {
+        deleteById(tx, 'rules', rule.id);
+        dropQueued(tx, 'rules', rule.id);
+      }
+    } finally {
+      deleteState(tx, APPLYING_REMOTE);
+    }
+    return repeated.length;
+  });
+}
+
+/** Podaci s računa upravo su zapisani lokalno (stranica jedne tablice). */
+export type RemoteChange = {
+  table: SyncTable;
+  /** Prvi retci te tablice na ovom uređaju: stigla je povijest računa, ne nova promjena. */
+  firstPull: boolean;
+};
+
 export type PullResult = { applied: number; skipped: number; removedLocally: number };
 
-export async function pull(db: RitamDb, remote: RemoteStore, localUserId: string): Promise<PullResult> {
+/** `onChange` se javlja odmah nakon zapisa, pa pozivatelj zna za promjene i kad prolaz kasnije pukne. */
+export async function pull(
+  db: RitamDb,
+  remote: RemoteStore,
+  localUserId: string,
+  onChange: (change: RemoteChange) => void = () => undefined,
+): Promise<PullResult> {
   const result: PullResult = { applied: 0, skipped: 0, removedLocally: 0 };
 
   for (const table of SYNC_TABLES) {
     let cursor = readCursor(db, table);
+    const firstPull = cursor === null;
     // Nakon prvog retka bez roditelja spremljeni kursor stoji ispred njega; čitanje ide dalje.
     let held = false;
     for (;;) {
       const rows = await remote.fetchChanged(table, cursor, PULL_PAGE);
       if (rows.length === 0) break;
-      const { applied, skipped, firstOrphan } = applyRemoteRows(db, table, rows, localUserId);
+      const { applied, skipped, firstOrphan } = applyRemoteRows(db, table, rows, localUserId, { firstPull });
+      if (firstPull && table === 'rules') result.removedLocally += dropRepeatedRules(db, rows, localUserId);
+      if (applied > 0) onChange({ table, firstPull });
       result.applied += applied;
       result.skipped += skipped;
       if (!held) {
@@ -360,6 +434,7 @@ export async function syncOnce(
   remote: RemoteStore,
   ids: { localUserId: string; remoteUserId: string },
   now: () => Date = () => new Date(),
+  onChange?: (change: RemoteChange) => void,
 ): Promise<SyncResult> {
   let seeded = false;
   const bound = getState(db, REMOTE_USER);
@@ -375,7 +450,7 @@ export async function syncOnce(
     });
     seeded = true;
   }
-  const pulled = await pull(db, remote, ids.localUserId);
+  const pulled = await pull(db, remote, ids.localUserId, onChange);
   pulled.removedLocally += removeDuplicateXp(db, ids.localUserId);
   const pushed = await push(db, remote, ids.remoteUserId);
   const finishedAt = now().toISOString();
