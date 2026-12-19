@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from '@jest/globals';
 
-import type { ChecklistAnswer, EveningDraft } from '@/core/checkin';
+import { createEveningDraft, type ChecklistAnswer, type EveningDraft } from '@/core/checkin';
 import { mainStreak } from '@/core/gamification';
 
 import {
@@ -69,6 +69,35 @@ async function setup() {
 }
 
 describe('saveEveningCheckin', () => {
+  it('ponovno spremanje ne poništava aktivnost prijavljenu na Danu nakon upita', async () => {
+    const { db, deps, work, gym, meeting } = await setup();
+    const draft: EveningDraft = {
+      date: DATE,
+      items: [ans(work.id, 'ok'), ans(meeting.id, 'ok'), ans(gym.id, 'not', 'Umor', { later: 'tomorrow' })],
+      rules: [],
+      rating: 4,
+      note: '',
+    };
+    saveEveningCheckin(db, USER, draft, deps);
+    expect(await listBlocksForDate(db, USER, '2026-11-10')).toHaveLength(1);
+
+    // Trening je ipak odrađen; korisnik ponovo otvori upit samo da promijeni ocjenu.
+    setBlockStatus(db, USER, gym.id, 'done', deps);
+    const reopened = createEveningDraft(
+      DATE,
+      await listBlocksForDate(db, USER, DATE),
+      [],
+      await getEveningCheckin(db, USER, DATE),
+    );
+    saveEveningCheckin(db, USER, { ...reopened, rating: 5 }, deps);
+
+    const blocks = await listBlocksForDate(db, USER, DATE);
+    expect(blocks.find((block) => block.id === gym.id)?.status).toBe('done');
+    expect((await listXpEvents(db, USER)).filter((event) => event.sourceId === gym.id)).toHaveLength(1);
+    // Neodrađena kopija za sutra više nije potrebna.
+    expect(await listBlocksForDate(db, USER, '2026-11-10')).toEqual([]);
+  });
+
   it('sprema checkin, stavke, zapise zabrana, statuse blokova i XP', async () => {
     const { db, deps, work, gym, meeting, phone, sugar } = await setup();
     const draft: EveningDraft = {

@@ -231,10 +231,50 @@ describe('createEveningDraft', () => {
     expect(isEveningStepValid('checklist', draft)).toBe(true);
   });
 
+  it('postojeći upit: blok prijavljen na Danu nakon spremanja kreće od novog statusa', () => {
+    const draft = createEveningDraft(
+      '2026-11-09',
+      [
+        block('ipak', 'task', 'done'),
+        block('vracen'),
+        block('pola', 'task', 'partial'),
+        block('nije', 'task', 'skipped'),
+        block('iskrslo', 'task', 'moved'),
+      ],
+      [],
+      {
+        checkin: checkin(),
+        items: [
+          item('ipak', 'not', 'Kasnio', '2026-11-10'),
+          item('vracen', 'not', 'Gužva'),
+          item('pola', 'not', 'Umor', '2026-11-13'),
+          item('nije', 'ok'),
+          item('iskrslo', 'ok'),
+        ],
+        ruleLogs: [],
+      },
+    );
+    expect(draft.items).toEqual([
+      answer('ipak'),
+      answer('vracen', { outcome: null, comment: 'Gužva' }),
+      // Odabrani dan ostaje: kopija na novom danu se ne smije tiho obrisati.
+      answer('pola', { outcome: 'partial', comment: 'Umor', later: 'other', laterDate: '2026-11-13' }),
+      answer('nije', { outcome: 'not', later: 'skip' }),
+      // „Iskrslo“ je već napravilo kopiju — ne pita se ponovno.
+    ]);
+  });
+
   it('postojeći upit: preuzima odgovore i "kad kasnije?", novi blokovi su bez odgovora', () => {
     const draft = createEveningDraft(
       '2026-11-09',
-      [block('a', 'task', 'done'), block('b'), block('c'), block('d'), block('novi')],
+      // Statusi kakve je spremanje upita ostavilo (`blockStatusAfterCheckin`).
+      [
+        block('a', 'task', 'skipped'),
+        block('b', 'task', 'done'),
+        block('c', 'task', 'partial'),
+        block('d', 'task', 'moved'),
+        block('novi'),
+      ],
       [{ id: 'r1' }, { id: 'r2' }],
       {
         checkin: checkin({ note: null }),

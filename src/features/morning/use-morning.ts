@@ -5,7 +5,7 @@ import type { Checkin } from '@/core/domain';
 import { LOCAL_USER_ID } from '@/core/user/local-user';
 import { getDb } from '@/db/open';
 import { getMorningCheckin, saveMorningCheckin } from '@/db/repos';
-import { notifyProgressChanged } from '@/features/progress';
+import { notifyProgressChanged, useProgressVersion } from '@/features/progress';
 import { useSettings } from '@/features/settings';
 
 type Loaded = { date: string; status: 'ready' | 'error'; saved: Checkin | null };
@@ -14,6 +14,8 @@ type Loaded = { date: string; status: 'ready' | 'error'; saved: Checkin | null }
 export function useMorningCheckin(date: string) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [version, setVersion] = useState(0);
+  // Prijava spremljena na drugom uređaju stiže kroz sync.
+  const progressVersion = useProgressVersion();
   const { settings } = useSettings();
 
   useEffect(() => {
@@ -29,7 +31,7 @@ export function useMorningCheckin(date: string) {
     return () => {
       active = false;
     };
-  }, [date, version]);
+  }, [date, version, progressVersion]);
 
   const reload = useCallback(() => setVersion((v) => v + 1), []);
 

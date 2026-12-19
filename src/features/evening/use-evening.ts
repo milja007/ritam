@@ -1,3 +1,4 @@
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 
 import { rulesActiveOn, type EveningDraft, type SavedEveningCheckin } from '@/core/checkin';
@@ -8,7 +9,7 @@ import { getDb } from '@/db/open';
 import { getEveningCheckin, listBlocksForDate, listRules, saveEveningCheckin } from '@/db/repos';
 import { generateDayDiagnosis } from '@/features/diagnosis';
 import { syncNotificationsNow, useBlocksVersion } from '@/features/notifications';
-import { notifyProgressChanged } from '@/features/progress';
+import { notifyProgressChanged, useProgressVersion } from '@/features/progress';
 
 export type EveningSaveResult = { xp: number; diagnosis: DayDiagnosis | null };
 
@@ -23,11 +24,14 @@ type Loaded = {
 /**
  * Podaci večernjeg upita za zadani dan: blokovi tog dana, zabrane koje taj dan vrijede i već
  * spremljeni upit. Dan upita nije uvijek današnji timeline — prije 04:00 je to jučer.
+ * Osvježava se na svaku promjenu dana (plan, novi ili uređen blok, Iskrslo — `notifyProgressChanged`),
+ * na vanjske promjene blokova i pri povratku na tab (zabrane se uređuju na drugim tabovima).
  */
 export function useEveningCheckin(date: string) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [version, setVersion] = useState(0);
   const externalVersion = useBlocksVersion();
+  const progressVersion = useProgressVersion();
 
   useEffect(() => {
     let active = true;
@@ -49,9 +53,10 @@ export function useEveningCheckin(date: string) {
     return () => {
       active = false;
     };
-  }, [date, version, externalVersion]);
+  }, [date, version, externalVersion, progressVersion]);
 
   const reload = useCallback(() => setVersion((v) => v + 1), []);
+  useFocusEffect(reload);
 
   /**
    * Sprema upit (sinkrona transakcija) i vraća zarađeni XP i dijagnozu dana (`null` ako ju nije
