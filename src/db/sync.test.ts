@@ -21,6 +21,10 @@ import {
   setQuestMilestoneDone,
   deleteBlock,
   getBlock,
+  getEveningCheckin,
+  listXpEvents,
+  saveEveningCheckin,
+  setBlockStatus,
   getReport,
   getSettings,
   markReportSeen,
@@ -29,7 +33,7 @@ import {
   type SettingsInput,
 } from './repos';
 import { AccountMismatchError, PULL_PAGE, queueSize, readQueue, syncOnce, type PullCursor, type RemoteStore, type Tombstone } from './sync';
-import { checkinItems, checkins, reports } from './schema';
+import { checkinItems, checkins, reports, xpEvents } from './schema';
 import { createTestDb, testDeps } from './testing/test-db';
 
 const LOCAL = 'local-user';
@@ -739,5 +743,65 @@ describe('syncOnce', () => {
     expect((await getBlock(phone, LOCAL, block.id))?.title).toBe('Novije');
     expect((await getBlock(tablet, LOCAL, block.id))?.title).toBe('Novije');
     expect(await syncOnce(phone, remote, ids)).toMatchObject({ applied: 0, upserted: 0 });
+  });
+
+  describe('ista XP nagrada na dva uređaja', () => {
+    /** Svaki uređaj ima svoje id-jeve. */
+    const device = (name: string, start: string) => {
+      const deps = testDeps(start);
+      return { ...deps, newId: () => `${name}-${deps.newId()}` };
+    };
+
+    it('„Gotovo“ na oba prije synca donosi XP jednom, na oba i na poslužitelju', async () => {
+      const { db: phone, remote } = await setup();
+      const { db: tablet } = await createTestDb();
+      const block = await createBlock(phone, LOCAL, blockInput, device('p', '2026-11-11T07:00:00.000Z'));
+      await syncOnce(phone, remote, ids);
+      await syncOnce(tablet, remote, ids);
+
+      setBlockStatus(phone, LOCAL, block.id, 'done', device('p2', '2026-11-11T10:00:00.000Z'));
+      setBlockStatus(tablet, LOCAL, block.id, 'done', device('t', '2026-11-11T10:05:00.000Z'));
+      // Mobitel pošalje svoj XP nakon što je tablet pročitao XP: na poslužitelju su tada oba.
+      remote.beforeFetch('reports', () => syncOnce(phone, remote, ids));
+      await syncOnce(tablet, remote, ids);
+      expect(remote.rows('xp_events')).toHaveLength(2);
+
+      await syncOnce(phone, remote, ids);
+      await syncOnce(tablet, remote, ids);
+      await syncOnce(phone, remote, ids);
+      const onServer = remote.rows('xp_events').map((row) => row.id);
+      expect(onServer).toHaveLength(1);
+      expect((await listXpEvents(phone, LOCAL)).map((event) => event.id)).toEqual(onServer);
+      expect((await listXpEvents(tablet, LOCAL)).map((event) => event.id)).toEqual(onServer);
+      expect(await syncOnce(phone, remote, ids)).toMatchObject({ applied: 0, removedLocally: 0, upserted: 0, deleted: 0 });
+    });
+
+    it('večernji upit istog dana na oba donosi XP upita jednom', async () => {
+      const { db: phone, remote } = await setup();
+      const { db: tablet } = await createTestDb();
+      const draft = { date: '2026-11-11', items: [], rules: [], rating: 4 as const, note: '' };
+      saveEveningCheckin(phone, LOCAL, draft, device('p', '2026-11-11T20:00:00.000Z'));
+      saveEveningCheckin(tablet, LOCAL, draft, device('t', '2026-11-11T20:05:00.000Z'));
+      await syncOnce(phone, remote, ids);
+      await syncOnce(tablet, remote, ids);
+      await syncOnce(phone, remote, ids);
+      for (const db of [phone, tablet]) {
+        const xp = await listXpEvents(db, LOCAL);
+        expect(xp).toHaveLength(1);
+        expect(xp[0].sourceId).toBe((await getEveningCheckin(db, LOCAL, '2026-11-11'))?.checkin.id);
+      }
+      expect(remote.rows('xp_events')).toHaveLength(1);
+    });
+
+    it('stari duplikat (već sinkroniziran) ukloni se pri sljedećem syncu', async () => {
+      const { db, remote } = await setup();
+      const block = await createBlock(db, LOCAL, blockInput, device('p', '2026-11-11T07:00:00.000Z'));
+      setBlockStatus(db, LOCAL, block.id, 'done', device('p2', '2026-11-11T10:00:00.000Z'));
+      const [event] = await listXpEvents(db, LOCAL);
+      db.insert(xpEvents).values({ ...event, id: 'stari', updatedAt: '2026-11-11T09:00:00.000Z' }).run();
+      expect(await syncOnce(db, remote, ids)).toMatchObject({ removedLocally: 1 });
+      expect((await listXpEvents(db, LOCAL)).map((item) => item.id)).toEqual([event.id]);
+      expect(remote.rows('xp_events').map((row) => row.id)).toEqual([event.id]);
+    });
   });
 });

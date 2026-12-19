@@ -145,6 +145,7 @@ export function saveEveningCheckin(
       ),
     );
 
+    const replacedRuleIds = answeredRules.map((answer) => answer.ruleId);
     if (existing) {
       const oldRuleIds = tx
         .select()
@@ -152,18 +153,7 @@ export function saveEveningCheckin(
         .where(eq(ruleLogs.checkinId, existing.id))
         .all()
         .map((log) => log.ruleId);
-      tx.delete(xpEvents)
-        .where(
-          and(
-            eq(xpEvents.userId, userId),
-            eq(xpEvents.date, date),
-            or(
-              and(eq(xpEvents.source, 'checkin'), eq(xpEvents.sourceId, existing.id)),
-              and(eq(xpEvents.source, 'rule'), inArray(xpEvents.sourceId, oldRuleIds)),
-            ),
-          ),
-        )
-        .run();
+      replacedRuleIds.push(...oldRuleIds);
       tx.delete(checkinItems).where(eq(checkinItems.checkinId, existing.id)).run();
       tx.delete(ruleLogs).where(eq(ruleLogs.checkinId, existing.id)).run();
       const { id, userId: _owner, createdAt: _created, ...changes } = checkin;
@@ -171,6 +161,19 @@ export function saveEveningCheckin(
     } else {
       tx.insert(checkins).values(checkin).run();
     }
+    // Jedan XP upita i jedan po zabrani na dan — i kad ga je upisao upit s drugog uređaja (drugi id).
+    tx.delete(xpEvents)
+      .where(
+        and(
+          eq(xpEvents.userId, userId),
+          eq(xpEvents.date, date),
+          or(
+            eq(xpEvents.source, 'checkin'),
+            and(eq(xpEvents.source, 'rule'), inArray(xpEvents.sourceId, replacedRuleIds)),
+          ),
+        ),
+      )
+      .run();
 
     let taskXp = 0;
     for (const answer of answeredItems) {
@@ -422,21 +425,16 @@ export function saveMorningCheckin(
     });
 
     if (existing) {
-      tx.delete(xpEvents)
-        .where(
-          and(
-            eq(xpEvents.userId, userId),
-            eq(xpEvents.source, 'sleep'),
-            eq(xpEvents.sourceId, existing.id),
-          ),
-        )
-        .run();
       const { id, userId: _owner, createdAt: _created, ...changes } = checkin;
       tx.update(checkins).set(changes).where(eq(checkins.id, id)).run();
     } else {
       tx.insert(checkins).values(checkin).run();
     }
 
+    // Jedan XP sna na dan — i kad ga je upisala prijava s drugog uređaja (drugi id).
+    tx.delete(xpEvents)
+      .where(and(eq(xpEvents.userId, userId), eq(xpEvents.source, 'sleep'), eq(xpEvents.date, date)))
+      .run();
     const awards = morningXpAwards(settings, draft);
     for (const award of awards) {
       const event = xpEventSchema.parse({
