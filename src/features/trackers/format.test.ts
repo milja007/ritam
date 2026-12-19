@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { formatEuro, formatKcal, parseEuroCents, parseKcal } from './format';
+import { formatEuro, formatKcal, parseBalanceCents, parseEuroCents, parseKcal } from './format';
 
 describe('trackeri — unos i prikaz (korak 31b)', () => {
   it('euri u cente', () => {
@@ -13,6 +13,16 @@ describe('trackeri — unos i prikaz (korak 31b)', () => {
     expect(parseEuroCents('-5')).toBeNull();
     expect(parseEuroCents('abc')).toBeNull();
     expect(parseEuroCents('')).toBeNull();
+  });
+
+  it('stanje smije biti 0 ili u minusu', () => {
+    expect(parseBalanceCents('500,00')).toBe(50000);
+    expect(parseBalanceCents('0')).toBe(0);
+    expect(parseBalanceCents('0,00 €')).toBe(0);
+    expect(parseBalanceCents('-50,25')).toBe(-5025);
+    expect(parseBalanceCents('−0')).toBe(0);
+    expect(parseBalanceCents('--5')).toBeNull();
+    expect(parseBalanceCents('')).toBeNull();
   });
 
   it('kalorije', () => {
