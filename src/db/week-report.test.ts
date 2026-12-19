@@ -26,6 +26,7 @@ import {
   type RuleInput,
 } from './repos';
 import { reports } from './schema';
+import { asJsonb } from './testing/jsonb';
 import { createTestDb, testDeps } from './testing/test-db';
 
 const USER = 'user-1';
@@ -196,6 +197,29 @@ describe('reports repo — tjedna dijagnoza', () => {
     expect(generateWeekReport(db, USER, W2, W3, deps)?.report.suggestionAccepted).toBe(true);
   });
 
+  it('dijagnoza s drugog uređaja (jsonb, drukčiji redoslijed ključeva) nije promjena: odgovor i red ostaju', async () => {
+    const { db, deps, closeDay, closeWeek } = await setup();
+    await closeWeek(W2, 4, 1, 4, false);
+    generateWeekReport(db, USER, W2, W3, deps);
+    answerReportSuggestion(db, USER, 'week', W2, true, deps);
+    const before = await getReport(db, USER, 'week', W2);
+    await db
+      .update(reports)
+      .set({ sections: asJsonb(before?.sections), stats: asJsonb(before?.stats) })
+      .where(eq(reports.period, 'week'))
+      .run();
+
+    const same = generateWeekReport(db, USER, W2, W3, deps)?.report;
+    expect(same?.suggestionAccepted).toBe(true);
+    expect(same?.updatedAt).toBe(before?.updatedAt);
+
+    // Ni stvarna promjena tjedna ne briše odgovor dok je ideja ista.
+    await closeDay(day(W2, 4), 1, 4, false);
+    const changed = generateWeekReport(db, USER, W2, W3, deps)?.report;
+    expect(changed?.suggestion).toBe('ideas.ruleTrigger');
+    expect(changed?.suggestionAccepted).toBe(true);
+  });
+
   it('odbijeni prijedlog se sljedeći tjedan ne nudi ponovo', async () => {
     const { db, deps, closeWeek } = await setup();
     await closeWeek(W2, 5, 4, 4, false);
@@ -318,6 +342,16 @@ describe('reports repo — tjedna dijagnoza riječima (korak 31c)', () => {
     expect(parseWeekDiagnosis((await getReport(db, USER, 'week', W3))?.sections)?.llm).toEqual(text);
 
     expect(generateWeekReport(db, USER, W3, W4, deps)?.diagnosis.llm).toEqual(text);
+
+    // Ista dijagnoza nakon puta kroz Supabase (jsonb): tekst ostaje, a zahtjev u tijeku još vrijedi.
+    const stored = await getReport(db, USER, 'week', W3);
+    await db
+      .update(reports)
+      .set({ sections: asJsonb(stored?.sections), stats: asJsonb(stored?.stats) })
+      .where(eq(reports.period, 'week'))
+      .run();
+    expect(generateWeekReport(db, USER, W3, W4, deps)?.diagnosis.llm).toEqual(text);
+    expect(saveWeekReportText(db, USER, W3, text, data?.basis ?? '', deps)?.llm).toEqual(text);
 
     await closeDay(day(W3, 5), 0, 2);
     expect(generateWeekReport(db, USER, W3, W4, deps)?.diagnosis.llm).toBeUndefined();
