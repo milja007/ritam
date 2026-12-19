@@ -2,18 +2,16 @@
 
 Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu u `docs/PROGRESS-ARCHIVE.md` (sesije ga ne čitaju, osim `grep` za konkretan detalj).
 
-## 2026-12-19 · Sesija 21:43 — prva prijava na novom uređaju
-- #1: nema novih Codexovih zahtjeva (#95–#99 čekaju pregled), Borninih odgovora ni bug issueja; #83 je Bornin. Expo `latest` i dalje 58.1.4 (pitanje 96).
-- Nalaz: prijava je u Profilu, dakle tek nakon onboardinga. Na novom ili ponovno instaliranom uređaju zadane postavke iz onboardinga bile su novije od onih na računu, pa ih je prvi sync prepisao na **svim** uređajima (trackeri, ciljevi, stanje novca, vremena, tema).
-- Plan (bez migracije, paketa i native promjena):
-  1. Pri prvoj prijavi vrijede postavke računa ako su nastale prije lokalnih; kasnije kao dosad (zadnja promjena).
-  2. Stalna zabrana istog naziva, ponovno upisana u onboardingu, ne udvaja se (samo dok nema zapisa).
-  3. Razina s računa na novom uređaju samo se zabilježi, bez slavlja za stare razine.
-  4. Kad sync pukne na pola, već povučeni podaci ipak se prikažu.
-- Drugi PR (`fix/tipkani-unos-odjava`, gotovo):
-  5. Tipkani unos plana čita vrijeme kako se govori: „u 4 popodne“ = 16:00 (prije 04:00), „u 15 sati“ bez „sati“ u nazivu, „3-5pm“, „at 7am“; „10-15 min“ i „1-2 sata“ su trajanje (prije termin 10:00–15:00), uzima se dulje.
-  6. „Odjavi se“ odjavljuje samo taj uređaj (prije sve uređaje računa) i radi bez mreže.
-- Ostaje: postavke koje je takva prijava već prepisala ne mogu se vratiti; promjena u Profilu napravljena između onboardinga i prve prijave ustupa mjesto postavkama računa.
+## 2026-12-20 · Sesija 00:43 — sve što prelazi ponoć
+- #1: nema novih Codexovih zahtjeva (#95–#101 čekaju pregled), Borninih odgovora ni bug issueja; #83 je Bornin. Expo `latest` i dalje 58.1.4 (pitanje 96).
+- Plan = napravljeno (PR #102, bez migracije, paketa i native promjena):
+  1. Večernji upit otvoren u ponoć zatvorio bi se i ponovo otvorio prazan, jer se današnji raspored tada učitava ispočetka → upit ostaje na svom danu do zatvaranja (i preko 04:00).
+  2. „Odustajem“, „Nešto je iskrslo“, dodavanje i plan za danas otvoreni prije ponoći, a potvrđeni poslije, mijenjali su **novi** dan → vrijede za dan kad su otvoreni. Dan se mijenja točno u ponoć i pri povratku u app.
+  3. Vikend pomak večernjeg upita preko ponoći (21:15 + 3 h) zakazivao je obavijest 24 h prerano → stiže iza ponoći iste noći (najkasnije 03:45), s tekstom za dan upita.
+  4. Kartica za prijavu sna više se ne nudi odmah iza ponoći (od 04:00 ili od ranijeg ciljanog buđenja).
+  5. XP ne ostaje kad drugi uređaj istu aktivnost kasnije prijavi kao neodrađenu ili zabranu kao „Prekršio“.
+  6. Plan za sutra: „Dodaj“ dok se diktira više ne vraća tekst u polje; stavke se ne mogu mijenjati dok ih „Složi mi dan“ slaže; naziv s dvostrukim razmakom ne ruši prijedlog. Widget piše „1 dan niz“.
+- Uočeno, nije mijenjano: „Kasnije danas“ u Iskrslom smije pasti iza kreveta; kad oba uređaja premjeste istu aktivnost, ostaju dvije kopije.
 
 ## 2026-11-21 · Borna: migracije i deploy gotovi (chat)
 - Odgovor na 84 i 77 (Borna, chat 2026-11-21): na Macu primijenjeno svih 7 remote migracija (`db push`, dry-run prije i poslije), deployani `plan-day`, `parse-input`, `write-report`; `ANTHROPIC_API_KEY` postoji. Claude provjerio preko Supabase MCP-a (samo čitanje): remote ima 14 migracija do `20261119030000_income`, sve 3 funkcije `ACTIVE`, verzija 2.
@@ -21,15 +19,8 @@ Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu
 - iOS dev build radi na simulatoru (iPhone 17 Pro): Profil, orb-plamen, rang, teme OK; Zdravlje uključeno. Lokalni `.env` s `EXPO_PUBLIC_FEATURE_AUTH=1` (sync smije biti uključen jer je 84 riješeno).
 - Još na uređaju: magic link, stvarni „Složi mi dan“, san iz Healtha. `expo install --check`: 14 Expo paketa ima noviji SDK 58 patch — zaseban PR.
 
-- Sesija 18:43 (2026-12-19, dvostruki XP s dva uređaja, niz zabrane iza ponoći) je u arhivi.
-- Sesija 15:43 (2026-12-19, dijagnoze na dva uređaja, viđeno, Health noć, stanje novca) je u arhivi.
-- Sesija 12:43 (2026-12-19, termini tjednih zadataka, osvježavanje nakon synca) je u arhivi.
-- Sesija 09:43 (2026-12-19, večernji upit sa starim podacima, premještene aktivnosti) je u arhivi.
-- Sesija 06:43 (2026-12-19, obavijesti sa zastarjelim tekstom ili satom) je u arhivi.
-- Sesija 00:43 (2026-12-19, utrke dvaju uređaja u syncu) je u arhivi.
-- Sesija 21:43 (2026-12-18, Ž13 listanje godina) je u arhivi.
-- Sesija 00:43 (2026-12-18, `npm audit fix`; `--force` NE pokretati — vraća Expo na SDK 52) je u arhivi.
-- Sesije 06:43 (2026-12-16, pitanje 96), 21:43 (2026-12-16, Expo 58.1.4) i sesije 2026-11-28 – 2026-12-14 (Expo 58.1.0–58.1.3, widget openURL) su u arhivi.
+- Starije sesije (2026-11-28 – 2026-12-19) su u arhivi. `npm audit fix --force` NE pokretati (vraća Expo na SDK 52).
+
 
 ## Stanje
 - `main`: korak 31b (trackeri kalorija i novca, s rezultatom i dijagnozom), korak 31 (Pomoglo/Nije pomoglo + `write-report`), korak 28 (zabrane u planovima s nizom), koraci 25 i 25b (kalendari tjedna/mjeseca za planiranje, ciljevi razdoblja, tjedni zadaci), koraci 0–19, 32, 34b, 36, 37 i 37b (lokalne), 37c, 38, Ž1–Ž10, Ž12 i Ž13; bedževi (dio 34); orb-plamen bez Skie (dio 33); animacije bez haptike (35); koraci 20–22.

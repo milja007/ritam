@@ -4,6 +4,19 @@ Puni stari dnevnik, premješten iz `docs/PROGRESS.md` radi uštede konteksta. Au
 
 Najnovije na vrhu. Svaka sesija: datum · korak · što je napravljeno · što je sljedeće · problemi/odluke.
 
+## 2026-12-19 · Sesija 21:43 — prva prijava na novom uređaju
+- #1: nema novih Codexovih zahtjeva (#95–#99 čekaju pregled), Borninih odgovora ni bug issueja; #83 je Bornin. Expo `latest` i dalje 58.1.4 (pitanje 96).
+- Nalaz: prijava je u Profilu, dakle tek nakon onboardinga. Na novom ili ponovno instaliranom uređaju zadane postavke iz onboardinga bile su novije od onih na računu, pa ih je prvi sync prepisao na **svim** uređajima (trackeri, ciljevi, stanje novca, vremena, tema).
+- Plan (bez migracije, paketa i native promjena):
+  1. Pri prvoj prijavi vrijede postavke računa ako su nastale prije lokalnih; kasnije kao dosad (zadnja promjena).
+  2. Stalna zabrana istog naziva, ponovno upisana u onboardingu, ne udvaja se (samo dok nema zapisa).
+  3. Razina s računa na novom uređaju samo se zabilježi, bez slavlja za stare razine.
+  4. Kad sync pukne na pola, već povučeni podaci ipak se prikažu.
+- Drugi PR (`fix/tipkani-unos-odjava`, gotovo):
+  5. Tipkani unos plana čita vrijeme kako se govori: „u 4 popodne“ = 16:00 (prije 04:00), „u 15 sati“ bez „sati“ u nazivu, „3-5pm“, „at 7am“; „10-15 min“ i „1-2 sata“ su trajanje (prije termin 10:00–15:00), uzima se dulje.
+  6. „Odjavi se“ odjavljuje samo taj uređaj (prije sve uređaje računa) i radi bez mreže.
+- Ostaje: postavke koje je takva prijava već prepisala ne mogu se vratiti; promjena u Profilu napravljena između onboardinga i prve prijave ustupa mjesto postavkama računa.
+
 ## 2026-12-19 · Sesija 18:43 — dvostruki XP s dva uređaja, niz zabrane iza ponoći
 - #1: nema novih Codexovih zahtjeva (#95–#98 čekaju pregled), Borninih odgovora ni bug issueja; #83 je Bornin. Expo `latest` i dalje 58.1.4 (pitanje 96).
 - Plan (bez migracije, paketa i native promjena):
