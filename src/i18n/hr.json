@@ -216,7 +216,8 @@
       "upcoming": "slijedi"
     },
     "status": {
-      "cancelled": "Otkazano"
+      "cancelled": "Otkazano",
+      "moved": "Premješteno"
     },
     "report": {
       "done": "U redu",

@@ -23,6 +23,14 @@ export function blockRange(block: TimedBlock): { start: number; end: number } | 
   return null;
 }
 
+/**
+ * Otkazan (`skipped`) ili premješten (`moved`) blok: ostaje na traci dana, ali ne traje, ne dolazi i
+ * ne zauzima svoj termin (premješteni ima kopiju na novom danu). Nacrt bez statusa je aktivan.
+ */
+export function isInactive(block: Partial<Pick<ScheduleBlock, 'status'>>): boolean {
+  return block.status === 'skipped' || block.status === 'moved';
+}
+
 /** Je li blok prošao, traje li sada ili tek slijedi (`nowMinutes` = minute od ponoći). */
 export function blockPhase(block: TimedBlock, nowMinutes: number): BlockPhase {
   const range = blockRange(block);

@@ -173,10 +173,31 @@ export function prefilledAnswer(block: Pick<ScheduleBlock, 'id' | 'status'>): Ch
   }
 }
 
+type SavedItem = Pick<CheckinItem, 'outcome' | 'comment' | 'laterDate'>;
+
+/** Ima li blok još onaj status koji mu je dao spremljeni odgovor. */
+function matchesSaved(block: Pick<ScheduleBlock, 'status'>, saved: SavedItem | undefined): boolean {
+  return saved !== undefined && block.status === blockStatusAfterCheckin(saved.outcome, saved.laterDate);
+}
+
+/**
+ * Odgovor za blok promijenjen nakon spremanja: ishod iz novog statusa; komentar i „kad kasnije?“
+ * ostaju dok ishod nije U redu (premještena kopija se ne smije tiho obrisati).
+ */
+function changedAnswer(block: Pick<ScheduleBlock, 'id' | 'status'>, saved: SavedItem, date: string): ChecklistAnswer {
+  const fresh = prefilledAnswer(block);
+  if (fresh.outcome === 'ok') return fresh;
+  const comment = saved.comment ?? '';
+  if (fresh.outcome === null) return { ...fresh, comment };
+  return { ...fresh, comment, ...laterFromSaved(fresh.outcome, saved.laterDate, date) };
+}
+
 /**
  * Početni nacrt za dan `date`: stavka po bloku checkliste i po zabrani koja taj dan vrijedi.
  * Ako je upit tog dana već spremljen, preuzima njegove odgovore (i "kad kasnije?"); inače blok
- * prijavljen na rasporedu dolazi unaprijed popunjen (`prefilledAnswer`).
+ * prijavljen na rasporedu dolazi unaprijed popunjen (`prefilledAnswer`). Blok čiji se status nakon
+ * spremanja promijenio na rasporedu kreće od novog statusa — inače bi ponovno spremanje poništilo
+ * kasniju prijavu i obrisalo njezin XP.
  */
 export function createEveningDraft(
   date: string,
@@ -195,10 +216,11 @@ export function createEveningDraft(
     // danu — ne pita se ponovno (inače bi „sutra“ napravio drugu kopiju). Premješten iz ranijeg
     // spremanja ovog upita ostaje, da se odgovor može promijeniti.
     items: checklistBlocks(blocks)
-      .filter((block) => block.status !== 'moved' || savedItems.has(block.id))
+      .filter((block) => block.status !== 'moved' || matchesSaved(block, savedItems.get(block.id)))
       .map((block) => {
         const previous = savedItems.get(block.id);
         if (!previous) return prefilledAnswer(block);
+        if (!matchesSaved(block, previous)) return changedAnswer(block, previous, date);
         return {
           blockId: block.id,
           outcome: previous.outcome,

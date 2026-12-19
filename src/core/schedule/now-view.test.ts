@@ -39,6 +39,20 @@ describe('daySchedule', () => {
     expect(view.upcoming.map((b) => b.id)).toEqual(['c', 'sleep']);
   });
 
+  it('premještena aktivnost (Nešto je iskrslo) ne traje i nije sljedeća, ali ostaje na traci', () => {
+    const moved = day.map((b) => (b.id === 'b' || b.id === 'c' ? { ...b, status: 'moved' as const } : b));
+    const view = daySchedule([...moved, block('d', '15:00', '16:00')], hms(9, 15));
+    expect(view.current).toBeNull();
+    expect(view.next?.id).toBe('d');
+    expect(view.upcoming.map((b) => b.id)).toEqual(['b', 'c', 'd', 'sleep']);
+  });
+
+  it('premještena se ne otkazuje ni ne vraća u plan (kopija je na novom danu)', () => {
+    expect(blockActions(block('b', '09:00', '10:30', 'task', 'moved'), 'upcoming').cancel).toBe(false);
+    expect(blockActions(block('b', '09:00', '10:30', 'task', 'moved'), 'current').cancel).toBe(false);
+    expect(blockActions(block('b', '09:00', '10:30', 'task', 'skipped'), 'upcoming').cancel).toBe(true);
+  });
+
   it('na granici: blok koji završava u 09:00 je prošao, onaj od 09:00 traje', () => {
     const view = daySchedule(day, hms(9));
     expect(view.current?.id).toBe('b');

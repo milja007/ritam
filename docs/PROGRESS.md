@@ -2,11 +2,14 @@
 
 Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu u `docs/PROGRESS-ARCHIVE.md` (sesije ga ne čitaju, osim `grep` za konkretan detalj).
 
-## 2026-12-19 · Sesija 06:43 — obavijesti sa zastarjelim tekstom ili satom
-- #1: nema otvorenih zahtjeva, Borninih odgovora ni bug issueja; #92 i #93 još bez Codexova pregleda. Expo: `latest` je i dalje 58.1.4 (pitanje 96).
-- Nalaz: id zakazane obavijesti nosio je samo lokalni dan i sat, pa je nakon promjene naziva ili kraja aktivnosti podsjetnik stizao sa starim tekstom, nakon promjene jezika do 7 dana na starom jeziku, a nakon puta u drugu vremensku zonu u krivi sat (okidač je apsolutni trenutak na iOS-u i Androidu).
-- Napravljeno: id nosi ključ teksta i trenutka (`notificationKey`), pa usklađivanje takve obavijesti zakaže ponovo; stari id-jevi bez ključa zamijene se pri prvom otvaranju. Bez migracije, paketa i native promjena.
-- Ostaje: već odgođeni podsjetnik (15 min) zadržava stari naziv; u drugoj zoni obavijesti se usklade tek kad se app otvori.
+## 2026-12-19 · Sesija 09:43 — večernji upit sa starim podacima, premještene aktivnosti
+- #1: Codex odobrio #92, #93 i #94 bez nalaza; nema Borninih odgovora ni bug issueja; #83 je Bornin. Expo: `latest` je i dalje 58.1.4 (pitanje 96).
+- Nalazi i plan = napravljeno (bez migracije, paketa i native promjena):
+  1. Upit je učitao aktivnosti pri otvaranju appa, pa plan složen kasnije (ili Iskrslo, uređivanje, nove zabrane) nije ulazio u checklist dok se nešto ne prijavi → osvježava se na svaku promjenu dana i pri povratku na tab.
+  2. Ponovno spremanje upita vraćalo je stari odgovor preko aktivnosti naknadno prijavljene na Danu i brisalo joj XP → takva aktivnost kreće od novog statusa, odabrani „kad kasnije?“ ostaje.
+  3. Aktivnost premještena kroz „Iskrslo“ ostajala je „Trenutno“/„Sljedeće“ na Danu i widgetu → na traci piše „Premješteno“, ne traje i ne može se „vratiti“ (duplikat).
+  4. Otkazane i premještene aktivnosti zauzimale su termin u prijedlozima (novi blok, plan za danas/sutra, „Složi mi dan“) → ne zauzimaju ga.
+- Ostaje: stavka upita (komentar u dijagnozi) ne mijenja se dok se upit ponovo ne spremi.
 
 ## 2026-11-21 · Borna: migracije i deploy gotovi (chat)
 - Odgovor na 84 i 77 (Borna, chat 2026-11-21): na Macu primijenjeno svih 7 remote migracija (`db push`, dry-run prije i poslije), deployani `plan-day`, `parse-input`, `write-report`; `ANTHROPIC_API_KEY` postoji. Claude provjerio preko Supabase MCP-a (samo čitanje): remote ima 14 migracija do `20261119030000_income`, sve 3 funkcije `ACTIVE`, verzija 2.
@@ -14,15 +17,11 @@ Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu
 - iOS dev build radi na simulatoru (iPhone 17 Pro): Profil, orb-plamen, rang, teme OK; Zdravlje uključeno. Lokalni `.env` s `EXPO_PUBLIC_FEATURE_AUTH=1` (sync smije biti uključen jer je 84 riješeno).
 - Još na uređaju: magic link, stvarni „Složi mi dan“, san iz Healtha. `expo install --check`: 14 Expo paketa ima noviji SDK 58 patch — zaseban PR.
 
+- Sesija 06:43 (2026-12-19, obavijesti sa zastarjelim tekstom ili satom) je u arhivi.
 - Sesija 00:43 (2026-12-19, utrke dvaju uređaja u syncu) je u arhivi.
 - Sesija 21:43 (2026-12-18, Ž13 listanje godina) je u arhivi.
 - Sesija 00:43 (2026-12-18, `npm audit fix`; `--force` NE pokretati — vraća Expo na SDK 52) je u arhivi.
 - Sesije 06:43 (2026-12-16, pitanje 96), 21:43 (2026-12-16, Expo 58.1.4) i sesije 2026-11-28 – 2026-12-14 (Expo 58.1.0–58.1.3, widget openURL) su u arhivi.
-- Sesija 15:43 (2026-11-20, nalaz za Android widget — pitanje 95) je u arhivi.
-- Sesija 12:43 (2026-11-20, Android widget u pozadini) je u arhivi.
-- Sesije 00:43, 06:43 i 09:43 (2026-11-20: koraci 39 i 41, sažetak pitanja) su u arhivi.
-- Odluke Borne 2026-11-19 (92 stari XP ostaje, 93 Apple diktiranje, 94a Apple Developer Program → iOS i Android widget, 94b Health: san, koraci, aktivne kcal) i korak 34c su u arhivi.
-- Odluke Borne 2026-11-18 (pitanja 75–91), sesije 09:43, 12:43 i 21:43 (2026-11-19) su u arhivi.
 
 ## Stanje
 - `main`: korak 31b (trackeri kalorija i novca, s rezultatom i dijagnozom), korak 31 (Pomoglo/Nije pomoglo + `write-report`), korak 28 (zabrane u planovima s nizom), koraci 25 i 25b (kalendari tjedna/mjeseca za planiranje, ciljevi razdoblja, tjedni zadaci), koraci 0–19, 32, 34b, 36, 37 i 37b (lokalne), 37c, 38, Ž1–Ž10, Ž12 i Ž13; bedževi (dio 34); orb-plamen bez Skie (dio 33); animacije bez haptike (35); koraci 20–22.
