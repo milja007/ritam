@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import type { BlockStatus, Task } from '../domain';
-import { findSlot, placementDays, placeWeekTasks, taskProgress, type PlacementDay } from './week-tasks';
+import { findSlot, placementDays, placeWeekTasks as place, taskProgress, type PlacementDay } from './week-tasks';
 
 const WEEK = ['2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20', '2026-11-21', '2026-11-22'];
 
@@ -47,6 +47,13 @@ function days(
     blocks: blocks.filter((b) => b.date === date),
   }));
 }
+
+/** Bez prošlih dana: blokovi tjedna su blokovi ponuđenih dana. */
+const placeWeekTasks = (
+  tasks: readonly Task[],
+  placement: readonly PlacementDay[],
+  weekBlocks: readonly B[] = placement.flatMap((day) => day.blocks),
+) => place(tasks, placement, weekBlocks);
 
 describe('placeWeekTasks (korak 25)', () => {
   it('svaki put drugi dan, ravnomjerno; srednja energija najranije (buđenje + 30 min)', () => {
@@ -112,6 +119,43 @@ describe('placeWeekTasks (korak 25)', () => {
     const plan = placeWeekTasks([a, b], days(['2026-11-16']));
     expect(plan.placements).toEqual([expect.objectContaining({ taskId: 'b', start: '07:30', end: '09:30' })]);
     expect(plan.unplaced).toEqual([expect.objectContaining({ taskId: 'a', reason: 'no-time' })]);
+  });
+});
+
+describe('placeWeekTasks usred tjedna', () => {
+  const settings = { wakeTime: '07:00', weekendWakeTime: null, sleepHours: 8 };
+  const own = (date: string, status: BlockStatus) =>
+    block(date, '07:30', '08:30', { kind: 'task', status, taskId: 't1' });
+  const plan = (timesPerWeek: number, today: string, blocks: readonly B[], minutes = 600) =>
+    placeWeekTasks([task({ timesPerWeek })], placementDays(WEEK, today, minutes, settings, blocks), blocks);
+
+  it('termini odrađeni ranije u tjednu se broje', () => {
+    const blocks = [own('2026-11-16', 'done'), own('2026-11-17', 'partial')];
+    expect(plan(2, '2026-11-18', blocks)).toEqual({ placements: [], unplaced: [] });
+    expect(plan(3, '2026-11-18', blocks).placements).toHaveLength(1);
+  });
+
+  it('razmak se računa i od prošlih dana; preskočen prošli termin se nadoknađuje', () => {
+    const blocks = [own('2026-11-16', 'skipped'), own('2026-11-17', 'done')];
+    expect(plan(2, '2026-11-18', blocks).placements.map((p) => p.date)).toEqual(['2026-11-22']);
+  });
+
+  it('kad je večerašnji krevet prošao, danas više nema mjesta', () => {
+    const late = plan(1, '2026-11-22', [], 22 * 60 + 15);
+    // Buđenje 07:00 i 8 h sna → krevet 23:00; zadatak od 60 min od 22:15 ne stane.
+    expect(late.placements).toEqual([]);
+    const short = placeWeekTasks(
+      [task({ durationMinutes: 15 })],
+      placementDays(WEEK, '2026-11-22', 23 * 60 + 5, settings, []),
+    );
+    expect(short.placements).toEqual([]);
+    expect(short.unplaced.map((item) => item.reason)).toEqual(['no-time']);
+  });
+
+  it('krevet poslije ponoći i dalje ostavlja cijelu večer', () => {
+    const night = { wakeTime: '09:00', weekendWakeTime: null, sleepHours: 8 };
+    const result = placeWeekTasks([task()], placementDays(WEEK, '2026-11-22', 22 * 60, night, []));
+    expect(result.placements.map((p) => [p.start, p.end])).toEqual([['22:00', '23:00']]);
   });
 });
 
