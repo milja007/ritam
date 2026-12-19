@@ -88,6 +88,13 @@ describe('ruleStreak', () => {
     expect(ruleStreak(week, [...logs, kept('2026-11-18')], '2026-11-18').current).toBe(3);
   });
 
+  it('iza ponoći se računa prema danu upita: jučerašnji neispunjen upit još ne prekida niz', () => {
+    const logs = [kept('2026-11-16'), kept('2026-11-17')];
+    // 19. 11. u 00:30 dan upita je 18. 11. (ekrani šalju `eveningDate`); po kalendaru bi niz bio 0.
+    expect(ruleStreak(week, logs, '2026-11-18').current).toBe(2);
+    expect(ruleStreak(week, logs, '2026-11-19').current).toBe(0);
+  });
+
   it('prekršaj i propušten prošli dan prekidaju niz, najbolji ostaje', () => {
     const logs = [kept('2026-11-16'), kept('2026-11-17'), broke('2026-11-18'), kept('2026-11-19')];
     expect(ruleStreak(week, logs, '2026-11-19')).toMatchObject({ current: 1, best: 2, kept: 3, broken: 1 });

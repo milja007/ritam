@@ -26,6 +26,8 @@ type RulesCardProps = {
   periodStart: string;
   periodEnd: string;
   today: string;
+  /** Dan večernjeg upita (prije 04:00 jučer) — prema njemu se računa niz. */
+  checkinDay: string;
 };
 
 /**
@@ -33,7 +35,7 @@ type RulesCardProps = {
  * (mjesec i godina u tjednu) i stalne. Svaka ima niz kao žar koji raste — bez kazne, prekid samo
  * gasi žar. Dodaje se samo u svoje razdoblje; prošlo razdoblje je samo za čitanje.
  */
-export function RulesCard({ period, periodStart, periodEnd, today }: RulesCardProps) {
+export function RulesCard({ period, periodStart, periodEnd, today, checkinDay }: RulesCardProps) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const state = useRules(period, periodStart);
@@ -95,7 +97,7 @@ export function RulesCard({ period, periodStart, periodEnd, today }: RulesCardPr
         <View style={styles.rows}>
           {rules.map(({ rule, scope }) => {
             const ruleLogs = logs.filter((log) => log.ruleId === rule.id);
-            const streak = ruleStreak(rule, ruleLogs, today);
+            const streak = ruleStreak(rule, ruleLogs, checkinDay);
             return (
               <RuleRow
                 key={rule.id}

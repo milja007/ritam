@@ -252,7 +252,7 @@ export function WeekScreen() {
 
           <GoalsCard period="week" periodStart={from} periodEnd={to} today={now.date} />
 
-          <RulesCard period="week" periodStart={from} periodEnd={to} today={now.date} />
+          <RulesCard period="week" periodStart={from} periodEnd={to} today={now.date} checkinDay={now.eveningDate} />
 
           <TasksCard
             weekStart={from}
