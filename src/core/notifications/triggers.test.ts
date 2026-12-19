@@ -5,6 +5,7 @@ import {
   IOS_PENDING_NOTIFICATION_LIMIT,
   MAX_SCHEDULE_DAYS,
   dailyNotificationTimes,
+  eveningOfNight,
   isDailyTriggerId,
   planReschedule,
   triggerId,
@@ -118,6 +119,7 @@ describe('upcomingTriggers', () => {
       kind: 'morning',
       date: '2026-11-08',
       time: '07:00',
+      day: '2026-11-08',
       fireAt: at(2026, 11, 8, 7, 0),
     });
   });
@@ -193,6 +195,44 @@ describe('upcomingTriggers', () => {
       'evening:2026-11-16@21:15',
       'windDown:2026-11-16@22:15',
     ].sort((a, b) => order(a) - order(b)));
+  });
+
+  it('vikend pomak preko ponoći: petkov upit stiže u subotu iza ponoći, ne dan ranije', () => {
+    const late: NotificationSettings = {
+      ...DEFAULTS,
+      weekendWakeTime: '10:00',
+      morningNotifEnabled: false,
+      windDownNotifEnabled: false,
+    };
+    const triggers = upcomingTriggers(late, at(2026, 11, 12, 5), { days: 5 }) ?? [];
+    expect(triggers.map(({ id, day }) => [id, day])).toEqual([
+      ['evening:2026-11-12@21:15', '2026-11-12'],
+      ['evening:2026-11-14@00:15', '2026-11-13'],
+      ['evening:2026-11-15@00:15', '2026-11-14'],
+      ['evening:2026-11-15@21:15', '2026-11-15'],
+      ['evening:2026-11-16@21:15', '2026-11-16'],
+    ]);
+    // U petak iza ponoći (00:05) još čeka samo subotnji upit, ništa za petak.
+    expect(summary(late, at(2026, 11, 13, 0, 5), 2)).toEqual(['evening:2026-11-14@00:15']);
+  });
+
+  it('upit zadan iza ponoći pripada prethodnoj večeri i pomiče se s njom', () => {
+    const night: NotificationSettings = { ...DEFAULTS, eveningNotifTime: '00:30', weekendWakeTime: '08:00' };
+    expect(eveningOfNight(night, '2026-11-12')).toEqual({ date: '2026-11-13', time: '00:30' });
+    expect(eveningOfNight(night, '2026-11-13')).toEqual({ date: '2026-11-14', time: '01:30' });
+    expect(eveningOfNight(night, '2026-11-15')).toEqual({ date: '2026-11-16', time: '00:30' });
+    // Raniji vikend vraća upit prije ponoći, na samu večer.
+    expect(eveningOfNight({ ...night, weekendWakeTime: '06:00' }, '2026-11-13')).toEqual({
+      date: '2026-11-13',
+      time: '23:30',
+    });
+  });
+
+  it('velik pomak ne prelazi 04:00, kad se upit te večeri više ne može ispuniti', () => {
+    expect(eveningOfNight({ ...DEFAULTS, weekendWakeTime: '15:00' }, '2026-11-13')).toEqual({
+      date: '2026-11-14',
+      time: '03:45',
+    });
   });
 
   it('vikend raniji od radnog dana: petak i subota navečer upit ranije, nedjelja normalno', () => {

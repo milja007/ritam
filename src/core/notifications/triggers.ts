@@ -2,6 +2,7 @@
  * Notifikacijski okidači: kad stižu jutarnja obavijest, večernji upit i wind-down.
  * Čista logika: bez React importa i bez expo-notifications (zakazivanje je korak 10).
  */
+import { EVENING_DAY_START_HOUR } from '../checkin/evening';
 import type { Settings } from '../domain';
 import { bedtimeFor, shiftClock } from '../onboarding/onboarding';
 import { isWeekend, wakeTimeFor, weekendShiftMinutes } from '../schedule/wake';
@@ -61,6 +62,8 @@ export type NotificationTrigger = {
   date: string;
   /** Lokalno vrijeme "HH:MM". */
   time: string;
+  /** Dan o kojem obavijest govori; razlikuje se od `date` kad večernja ili wind-down padne iza ponoći. */
+  day: string;
   /** Trenutak okidanja po vremenskoj zoni uređaja. */
   fireAt: Date;
 };
@@ -68,7 +71,7 @@ export type NotificationTrigger = {
 /**
  * "HH:MM" za svaku vrstu obavijesti **radnim danom** (vikend buđenje se ne gleda);
  * wind-down = krevet − `windDownMinutes`. Neispravan ulaz → `null`. Za konkretan dan vidi
- * `dayNotificationTimes` i `windDownOfNight`.
+ * `morningOfDay`, `eveningOfNight` i `windDownOfNight`.
  */
 export function dailyNotificationTimes(settings: NotificationSettings): DailyNotificationTimes | null {
   const morning = shiftClock(settings.morningNotifTime, 0);
@@ -82,24 +85,35 @@ export function dailyNotificationTimes(settings: NotificationSettings): DailyNot
   return { morning, evening, windDown };
 }
 
-/**
- * Jutarnja obavijest i večernji upit za kalendarski dan (odluka P29, 2026-11-10).
- * Jutarnja se pomiče za razliku vikend − radni dan buđenja kad je *taj* dan vikend (subota, nedjelja).
- * Večernji upit prati noć kao wind-down: pomiče se kad je *sljedeći* dan vikend (petak i subota
- * navečer), da nedjeljni upit ne padne iza wind-downa prije ponedjeljka. Neispravan ulaz → `null`.
- */
-export function dayNotificationTimes(
-  settings: NotificationSettings,
-  date: string,
-): Pick<DailyNotificationTimes, 'morning' | 'evening'> | null {
+/** Jutarnja obavijest za kalendarski dan: vikendom pomaknuta kao buđenje. Neispravan ulaz → `null`. */
+export function morningOfDay(settings: NotificationSettings, date: string): string | null {
   const base = dailyNotificationTimes(settings);
-  const next = addDays(date, 1);
+  if (base === null) return null;
+  return isWeekend(date) ? shiftClock(base.morning, weekendShiftMinutes(settings)) : base.morning;
+}
+
+/** Najkasniji večernji podsjetnik (minute od ponoći dana upita): 03:45, dok se taj upit još može ispuniti. */
+const LATEST_EVENING_MINUTES = MINUTES_PER_DAY + EVENING_DAY_START_HOUR * 60 - 15;
+
+/**
+ * Večernji upit za večer dana `night` (odluka P29, 2026-11-10): prati noć kao wind-down, pa se
+ * pomiče kad je *sljedeći* dan vikend (petak i subota navečer) — da nedjeljni upit ne padne iza
+ * wind-downa prije ponedjeljka. Vrijeme prije 04:00 pripada prethodnoj večeri, a pomak smije prijeći
+ * ponoć (21:15 + 3 h = 00:15 idući dan), pa vraća i kalendarski dan okidanja. Neispravan ulaz → `null`.
+ */
+export function eveningOfNight(
+  settings: NotificationSettings,
+  night: string,
+): { date: string; time: string } | null {
+  const base = parseClock(settings.eveningNotifTime);
+  const next = addDays(night, 1);
   if (base === null || next === null) return null;
-  const shift = weekendShiftMinutes(settings);
-  const morning = isWeekend(date) ? shiftClock(base.morning, shift) : base.morning;
-  const evening = isWeekend(next) ? shiftClock(base.evening, shift) : base.evening;
-  if (morning === null || evening === null) return null;
-  return { morning, evening };
+  const fromMidnight = base < EVENING_DAY_START_HOUR * 60 ? base + MINUTES_PER_DAY : base;
+  const shift = isWeekend(next) ? weekendShiftMinutes(settings) : 0;
+  const minutes = Math.min(LATEST_EVENING_MINUTES, Math.max(0, fromMidnight + shift));
+  const time = formatClock(minutes % MINUTES_PER_DAY);
+  if (time === null) return null;
+  return { date: minutes >= MINUTES_PER_DAY ? next : night, time };
 }
 
 /**
@@ -178,32 +192,33 @@ export function upcomingTriggers(
   const last = addDays(today, days - 1);
   if (last === null) return null;
 
-  const candidates: { kind: NotificationKind; date: string; time: string }[] = [];
+  const candidates: { kind: NotificationKind; date: string; time: string; day: string }[] = [];
   for (let offset = 0; offset < days; offset += 1) {
     const date = addDays(today, offset);
     if (date === null) return null;
-    const times = dayNotificationTimes(settings, date);
-    if (times === null) return null;
-    candidates.push({ kind: 'morning', date, time: times.morning });
-    candidates.push({ kind: 'evening', date, time: times.evening });
+    const time = morningOfDay(settings, date);
+    if (time === null) return null;
+    candidates.push({ kind: 'morning', date, time, day: date });
   }
-  // Noći od jučer navečer (wind-down iza ponoći pada danas) do zadnjeg dana horizonta.
+  // Noći od jučer navečer (upit ili wind-down iza ponoći pada danas) do zadnjeg dana horizonta.
   for (let offset = -1; offset < days; offset += 1) {
     const night = addDays(today, offset);
     if (night === null) return null;
+    const evening = eveningOfNight(settings, night);
     const windDown = windDownOfNight(settings, night);
-    if (windDown === null) return null;
-    if (windDown.date < today || windDown.date > last) continue;
-    candidates.push({ kind: 'windDown', ...windDown });
+    if (evening === null || windDown === null) return null;
+    const inRange = ({ date }: { date: string }) => date >= today && date <= last;
+    if (inRange(evening)) candidates.push({ kind: 'evening', ...evening, day: night });
+    if (inRange(windDown)) candidates.push({ kind: 'windDown', ...windDown, day: night });
   }
 
   const triggers: NotificationTrigger[] = [];
-  for (const { kind, date, time } of candidates) {
+  for (const { kind, date, time, day } of candidates) {
     if (!isKindEnabled(settings, kind)) continue;
     const fireAt = localDateTime(date, time);
     if (fireAt === null) return null;
     if (fireAt.getTime() <= now.getTime()) continue;
-    triggers.push({ id: triggerId(kind, date, time), kind, date, time, fireAt });
+    triggers.push({ id: triggerId(kind, date, time), kind, date, time, day, fireAt });
   }
 
   triggers.sort(
