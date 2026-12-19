@@ -1823,6 +1823,8 @@
     "dayDone": "Dan je odrađen",
     "noPlan": "Nema plana za danas",
     "openApp": "Otvori Ritam",
-    "streakUnit": "dana niz"
+    "streakUnit_one": "dan niz",
+    "streakUnit_few": "dana niz",
+    "streakUnit_other": "dana niz"
   }
 }
