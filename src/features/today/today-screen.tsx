@@ -24,7 +24,7 @@ import {
   type BlockDraft,
 } from '@/core/schedule';
 import { radius, spacing } from '@/core/theme';
-import { DiagnosisModal, DiagnosisReadyCard, useDiagnosisPickup } from '@/features/diagnosis';
+import { DiagnosisModal, DiagnosisReadyCard, markDayDiagnosisSeen, useDiagnosisPickup } from '@/features/diagnosis';
 import { TrackersCard } from '@/features/trackers';
 import { EveningCard, EveningCheckinFlow, TomorrowPlan, useEveningCheckin } from '@/features/evening';
 import { MorningBrief, MorningCard, useMorningCheckin } from '@/features/morning';
@@ -406,10 +406,7 @@ export function TodayScreen() {
               disabled={!eveningReady}
               onOpen={() => setEveningOpen(true)}
               onPlanTomorrow={() => setTomorrowFor(tomorrowDate)}
-              onOpenDiagnosis={() => {
-                if (now.eveningDate === now.date) pickup.markSeen();
-                setDiagnosisFor(now.eveningDate);
-              }}
+              onOpenDiagnosis={() => setDiagnosisFor(now.eveningDate)}
             />
           ) : null}
         </ScrollView>
@@ -464,7 +461,7 @@ export function TodayScreen() {
             const result = evening.save(draft);
             day.reload(); // statusi blokova (i premješteni blokovi) su se promijenili
             // Dijagnoza se prikaže na kraju upita — time je pokupljena (17d).
-            if (result.diagnosis !== null && draft.date === now.date) pickup.markSeen();
+            if (result.diagnosis !== null) markDayDiagnosisSeen(draft.date);
             return result;
           }}
           onClose={closeEvening}

@@ -1,7 +1,7 @@
 export { DayDiagnosisView } from './day-diagnosis-view';
 export { DiagnosisArchive } from './diagnosis-archive';
 export { DiagnosisFeedback } from './diagnosis-feedback';
-export { generateDayDiagnosis, useDayReport } from './day-report';
+export { generateDayDiagnosis, markDayDiagnosisSeen, useDayReport } from './day-report';
 export { DiagnosisModal } from './diagnosis-modal';
 export { DiagnosisReadyCard, useDiagnosisPickup } from './diagnosis-pickup';
 export { WeekDiagnosisCard } from './week-diagnosis-card';
