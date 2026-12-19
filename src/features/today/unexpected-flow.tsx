@@ -25,12 +25,13 @@ import { useAppTheme } from '@/ui/theme';
 const WHAT_MAX = 2000;
 
 type UnexpectedFlowProps = {
+  /** Dan na kojem je flow otvoren (ostaje isti i kad za to vrijeme prođe ponoć). */
   date: string;
   /** Minute od ponoći kad je flow otvoren — početak prozora (ne pomiče se dok je otvoren). */
   nowMinutes: number;
   blocks: readonly ScheduleBlock[];
   /** Spremi; baca grešku ako spremanje ne uspije. */
-  onApply: (input: Omit<UnexpectedInput, 'date'>) => UnexpectedResult;
+  onApply: (input: UnexpectedInput) => UnexpectedResult;
   onClose: () => void;
   /** Unaprijed popunjen razlog (npr. „Loš san“ iz jutarnjeg briefa, korak 29). */
   initialWhat?: string;
@@ -91,7 +92,7 @@ export function UnexpectedFlow({
       resolved[entry.block.id] = { choice, otherDate: answers[entry.block.id]?.otherDate ?? null };
     }
     try {
-      setDone(onApply({ nowMinutes, duration, what, answers: resolved }));
+      setDone(onApply({ date, nowMinutes, duration, what, answers: resolved }));
     } catch (error: unknown) {
       console.error('Applying "something came up" failed', error);
       setFailed(true);

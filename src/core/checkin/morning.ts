@@ -73,6 +73,22 @@ export function morningXpAwards(settings: MorningSleepSettings, draft: MorningDr
   return award === null ? [] : [award];
 }
 
+/** Od ovog sata Dan nudi prijavu sna (prije toga noć tek traje, a upit još pripada jučer). */
+export const MORNING_FROM_MINUTES = 4 * 60;
+
+/**
+ * Nudi li Dan prijavu sna za `date`: od 04:00, ili od ciljanog buđenja ako je ono ranije. Iza ponoći
+ * san još nije prošao, pa bi kartica tražila prijavu noći koja tek počinje.
+ */
+export function offersMorningCheckin(
+  settings: MorningSleepSettings,
+  date: string,
+  nowMinutes: number,
+): boolean {
+  const wake = parseClock(wakeTimeFor(settings, date)) ?? MORNING_FROM_MINUTES;
+  return nowMinutes >= Math.min(MORNING_FROM_MINUTES, wake);
+}
+
 export const GREETINGS = ['morning', 'afternoon', 'evening'] as const;
 export type Greeting = (typeof GREETINGS)[number];
 

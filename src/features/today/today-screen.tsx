@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { offersMorningCheckin } from '@/core/checkin';
 import type { BlockStatus, ScheduleBlock } from '@/core/domain';
 import { flameBlockId } from '@/core/ember';
 import { blockStatusHaptic } from '@/core/haptics';
@@ -14,6 +15,7 @@ import {
   formatClockSeconds,
   giveUpBlocks,
   isCancelled,
+  minutesOnDay,
   needsTodayPlan,
   newBlockDraft,
   reportedStatus,
@@ -55,6 +57,7 @@ import { UnexpectedFlow } from './unexpected-flow';
 import { NowCard } from './now-card';
 import { NowRow } from './now-row';
 import { TodayPlan } from './today-plan';
+import { useEveningDay } from './use-evening-day';
 import { useLiveClock } from './use-live-clock';
 import { useDayBlocks, useNow } from './use-today';
 
@@ -62,8 +65,14 @@ import { useDayBlocks, useNow } from './use-today';
 const MODAL_SWAP_DELAY_MS = 400;
 
 type Editing =
-  | { mode: 'add'; draft: BlockDraft }
+  | { mode: 'add'; draft: BlockDraft; date: string }
   | { mode: 'edit'; draft: BlockDraft; id: string };
+
+/**
+ * Dan kakav je bio kad je ekran preko njega otvoren (Odustajem, Iskrslo, plan za danas). Ostaje isti
+ * do zatvaranja: kad za to vrijeme prođe ponoć, radnja i dalje vrijedi za taj dan, a ne za novi.
+ */
+type OpenedDay = { date: string; blocks: readonly ScheduleBlock[] };
 
 /**
  * Tab Danas (17c): "Trenutno" sa živim satom i odbrojavanjem, ispod ostatak dana od sada,
@@ -77,12 +86,11 @@ export function TodayScreen() {
   const [editing, setEditing] = useState<Editing | null>(null);
   const [actionFailed, setActionFailed] = useState(false);
   // Upit prije 04:00 pripada prethodnom danu, pa ima vlastiti dan i blokove.
-  const evening = useEveningCheckin(now.eveningDate);
-  const [eveningOpen, setEveningOpen] = useState(false);
-  const eveningRequested = useEveningRequested();
-  const eveningReady = day.status === 'ready' && evening.status === 'ready';
-  // Dodir večernje obavijesti otvara upit čim su podaci dana učitani; zahtjev se briše pri zatvaranju.
-  const showEvening = eveningReady && (eveningOpen || eveningRequested);
+  const eveningDay = useEveningDay(now.eveningDate, useEveningRequested());
+  const evening = useEveningCheckin(eveningDay.date);
+  // Dodir večernje obavijesti otvara upit čim su podaci upita učitani; zahtjev se briše pri zatvaranju.
+  // Ne ovisi o današnjem rasporedu: on se u ponoć učitava ispočetka, a otvoren upit mora ostati.
+  const showEvening = evening.status === 'ready' && eveningDay.isOpen;
 
   // Jutarnji brief: dodir jutarnje obavijesti ili kartica na Danas (dok san nije prijavljen).
   const morning = useMorningCheckin(now.date);
@@ -99,30 +107,35 @@ export function TodayScreen() {
 
   // "Što imaš sutra?" = dan nakon dana upita (prije 04:00 je to današnji dan); nakon Odustajem
   // dan nakon današnjeg timelinea.
-  const tomorrowDate = tomorrowOf(now.eveningDate);
+  const tomorrowDate = tomorrowOf(eveningDay.date);
   const [tomorrowFor, setTomorrowFor] = useState<string | null>(null);
   const tomorrowOpen = tomorrowFor !== null;
   // Dijagnoza: s večernje kartice (dan upita) ili pokupljena na Dan (današnji dan).
   const [diagnosisFor, setDiagnosisFor] = useState<string | null>(null);
   const diagnosisOpen = diagnosisFor !== null;
   const pickup = useDiagnosisPickup(now.date);
-  const [giveUpOpen, setGiveUpOpen] = useState(false);
+  const [giveUpFor, setGiveUpFor] = useState<OpenedDay | null>(null);
+  const giveUpOpen = giveUpFor !== null;
   // Nešto je iskrslo (27): minuta otvaranja je početak prozora i ne pomiče se dok je flow otvoren.
-  const [unexpectedAt, setUnexpectedAt] = useState<number | null>(null);
+  const [unexpectedAt, setUnexpectedAt] = useState<(OpenedDay & { minutes: number }) | null>(null);
   // Lakše jutro (29): flow se otvara s razlogom „Loš san“.
   const [unexpectedWhat, setUnexpectedWhat] = useState<string | undefined>(undefined);
+
+  function openUnexpected() {
+    setUnexpectedAt({ date: now.date, blocks: day.blocks, minutes: liveMinutes });
+  }
 
   function easeMorning() {
     closeMorning();
     const what = t('morning.ease.reason');
     setTimeout(() => {
       setUnexpectedWhat(what);
-      setUnexpectedAt(liveMinutes);
+      openUnexpected();
     }, MODAL_SWAP_DELAY_MS);
   }
 
   function closeEvening() {
-    setEveningOpen(false);
+    eveningDay.close();
     consumeEveningRequest();
   }
 
@@ -132,11 +145,11 @@ export function TodayScreen() {
   }
 
   /** Odustajem od svega → zatvori dan, pa odmah plan za sutra (17d). */
-  async function confirmGiveUp(note: string) {
-    await day.giveUp(note);
+  async function confirmGiveUp(date: string, note: string) {
+    await day.giveUp(date, note);
     evening.reload();
-    setGiveUpOpen(false);
-    const next = tomorrowOf(now.date);
+    setGiveUpFor(null);
+    const next = tomorrowOf(date);
     if (next !== null) setTimeout(() => setTomorrowFor(next), MODAL_SWAP_DELAY_MS);
   }
 
@@ -160,7 +173,8 @@ export function TodayScreen() {
   const sheetBlock = sheetId !== null ? (day.blocks.find((block) => block.id === sheetId) ?? null) : null;
 
   // Plan za danas (17b): bez plana se izrada otvara sama — jednom po danu, ne preko drugih modala.
-  const [planOpen, setPlanOpen] = useState(false);
+  const [planFor, setPlanFor] = useState<OpenedDay | null>(null);
+  const planOpen = planFor !== null;
   const [planDismissedFor, setPlanDismissedFor] = useState<string | null>(null);
   const needsPlan = day.status === 'ready' && needsTodayPlan(day.blocks);
 
@@ -191,7 +205,7 @@ export function TodayScreen() {
     !showMorning &&
     !tomorrowOpen
   ) {
-    setUnexpectedAt(liveMinutes);
+    openUnexpected();
   }
 
   const otherModalOpen =
@@ -213,16 +227,18 @@ export function TodayScreen() {
     levelUp.pending === null &&
     planDismissedFor !== now.date &&
     shouldAutoOpenTodayPlan(day.blocks, now.minutes);
+  const { date: shownDate } = now;
+  const { blocks: shownBlocks } = day;
   useEffect(() => {
     if (!autoOpenPlan) return;
     // Pauza: iOS ne prikaže novi modal dok se prethodni (npr. jutarnji brief) zatvara.
-    const id = setTimeout(() => setPlanOpen(true), MODAL_SWAP_DELAY_MS);
+    const id = setTimeout(() => setPlanFor({ date: shownDate, blocks: shownBlocks }), MODAL_SWAP_DELAY_MS);
     return () => clearTimeout(id);
-  }, [autoOpenPlan]);
+  }, [autoOpenPlan, shownDate, shownBlocks]);
 
   function closePlan() {
-    setPlanOpen(false);
-    setPlanDismissedFor(now.date);
+    setPlanDismissedFor(planFor?.date ?? now.date);
+    setPlanFor(null);
   }
 
   function closeEditor() {
@@ -231,7 +247,7 @@ export function TodayScreen() {
   }
 
   function openAdd() {
-    setEditing({ mode: 'add', draft: newBlockDraft(day.blocks, now.minutes) });
+    setEditing({ mode: 'add', draft: newBlockDraft(day.blocks, now.minutes), date: now.date });
   }
 
   function openEdit(block: ScheduleBlock) {
@@ -317,7 +333,10 @@ export function TodayScreen() {
 
           <PermissionCard />
 
-          {morning.status === 'ready' && morning.saved === null ? (
+          {morning.settings !== null &&
+          morning.status === 'ready' &&
+          morning.saved === null &&
+          offersMorningCheckin(morning.settings, now.date, now.minutes) ? (
             <MorningCard disabled={!morningReady} onOpen={() => setMorningOpen(true)} />
           ) : null}
 
@@ -332,7 +351,7 @@ export function TodayScreen() {
             <View style={[styles.empty, { backgroundColor: colors.surface, borderColor: colors.accent }]}>
               <Text variant="heading">{t('todayPlan.cardTitle')}</Text>
               <Text tone="textMuted">{t('todayPlan.cardBody')}</Text>
-              <Button label={t('todayPlan.cardAction')} onPress={() => setPlanOpen(true)} />
+              <Button label={t('todayPlan.cardAction')} onPress={() => setPlanFor({ date: now.date, blocks: day.blocks })} />
               {day.blocks.map((block, index, list) => renderRow(block, index, list))}
             </View>
           ) : (
@@ -385,12 +404,12 @@ export function TodayScreen() {
             <Button
               variant="secondary"
               label={t('unexpected.action')}
-              onPress={() => setUnexpectedAt(liveMinutes)}
+              onPress={openUnexpected}
             />
           ) : null}
 
           {day.status === 'ready' && !needsPlan && canGiveUp(day.blocks) ? (
-            <Button variant="ghost" label={t('giveUp.action')} onPress={() => setGiveUpOpen(true)} />
+            <Button variant="ghost" label={t('giveUp.action')} onPress={() => setGiveUpFor({ date: now.date, blocks: day.blocks })} />
           ) : null}
 
           <XpStreakBar today={now.date} checkinDay={now.eveningDate} />
@@ -403,8 +422,8 @@ export function TodayScreen() {
             <EveningCard
               saved={evening.saved}
               forYesterday={now.eveningDate !== now.date}
-              disabled={!eveningReady}
-              onOpen={() => setEveningOpen(true)}
+              disabled={evening.status !== 'ready'}
+              onOpen={eveningDay.open}
               onPlanTomorrow={() => setTomorrowFor(tomorrowDate)}
               onOpenDiagnosis={() => setDiagnosisFor(now.eveningDate)}
             />
@@ -431,7 +450,7 @@ export function TodayScreen() {
           initial={activeEditing.draft}
           onClose={closeEditor}
           onSave={(draft) =>
-            activeEditing.mode === 'add' ? day.add(draft) : day.edit(activeEditing.id, draft)
+            activeEditing.mode === 'add' ? day.add(draft, activeEditing.date) : day.edit(activeEditing.id, draft)
           }
           onDelete={activeEditing.mode === 'edit' ? () => day.remove(activeEditing.id) : undefined}
         />
@@ -453,7 +472,7 @@ export function TodayScreen() {
 
       {showEvening ? (
         <EveningCheckinFlow
-          date={now.eveningDate}
+          date={eveningDay.date}
           blocks={evening.blocks}
           activeRules={evening.activeRules}
           saved={evening.saved}
@@ -477,11 +496,11 @@ export function TodayScreen() {
         />
       ) : null}
 
-      {unexpectedAt !== null && day.status === 'ready' ? (
+      {unexpectedAt !== null ? (
         <UnexpectedFlow
-          date={now.date}
-          nowMinutes={unexpectedAt}
-          blocks={day.blocks}
+          date={unexpectedAt.date}
+          nowMinutes={unexpectedAt.minutes}
+          blocks={unexpectedAt.blocks}
           onApply={day.unexpected}
           initialWhat={unexpectedWhat}
           onClose={() => {
@@ -492,19 +511,19 @@ export function TodayScreen() {
         />
       ) : null}
 
-      {giveUpOpen ? (
+      {giveUpFor !== null ? (
         <GiveUp
-          remaining={giveUpBlocks(day.blocks).length}
-          onConfirm={confirmGiveUp}
-          onClose={() => setGiveUpOpen(false)}
+          remaining={giveUpBlocks(giveUpFor.blocks).length}
+          onConfirm={(note) => confirmGiveUp(giveUpFor.date, note)}
+          onClose={() => setGiveUpFor(null)}
         />
       ) : null}
 
-      {planOpen && day.status === 'ready' ? (
+      {planFor !== null ? (
         <TodayPlan
-          date={now.date}
-          nowMinutes={now.minutes}
-          existing={day.blocks}
+          date={planFor.date}
+          nowMinutes={minutesOnDay(planFor.date, now.date, now.minutes)}
+          existing={planFor.blocks}
           onSaved={day.reload}
           onClose={closePlan}
         />

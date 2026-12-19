@@ -5,6 +5,7 @@ import {
   dayPartOf,
   ideaDraft,
   isTodayPlanValid,
+  minutesOnDay,
   needsTodayPlan,
   nextFreeSlotFrom,
   ownIdeas,
@@ -233,5 +234,19 @@ describe('isTodayPlanValid / startsInPast', () => {
   });
   it('neispravan blok (kraj prije početka) nije valjan', () => {
     expect(isTodayPlanValid([draft('A', '16:00', '15:00')], at(14))).toBe(false);
+  });
+});
+
+describe('minutesOnDay', () => {
+  it('istog dana je sadašnja minuta, a kad dan prođe cijeli je dan u prošlosti', () => {
+    expect(minutesOnDay('2026-12-19', '2026-12-19', 1430)).toBe(1430);
+    expect(minutesOnDay('2026-12-19', '2026-12-20', 2)).toBe(1440);
+  });
+
+  it('plan otvoren u 23:40 ne može se potvrditi na novi dan', () => {
+    const draft = { title: 'Čitanje', kind: 'task' as const, start: '23:45', end: '23:59' };
+    expect(isTodayPlanValid([draft], minutesOnDay('2026-12-19', '2026-12-19', 1425))).toBe(true);
+    expect(isTodayPlanValid([draft], minutesOnDay('2026-12-19', '2026-12-20', 1))).toBe(false);
+    expect(typedTodayDraft('Čitanje 15 min', [], minutesOnDay('2026-12-19', '2026-12-20', 1))).toBeNull();
   });
 });
