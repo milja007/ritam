@@ -8,6 +8,7 @@ import type { Row, SyncTable } from '@/core/sync';
 
 import type { RitamDb } from './db';
 import {
+  applyUnexpected,
   createBlock,
   createRule,
   listRules,
@@ -18,6 +19,7 @@ import {
   listTrackerEntries,
   listTasks,
   createQuest,
+  listBlocksForDate,
   listGoals,
   listQuests,
   setGoalDone,
@@ -849,6 +851,61 @@ describe('syncOnce', () => {
     expect((await getBlock(phone, LOCAL, block.id))?.title).toBe('Novije');
     expect((await getBlock(tablet, LOCAL, block.id))?.title).toBe('Novije');
     expect(await syncOnce(phone, remote, ids)).toMatchObject({ applied: 0, upserted: 0 });
+  });
+
+  describe('ista aktivnost premještena na dva uređaja', () => {
+    const device = (name: string, start: string) => {
+      const deps = testDeps(start);
+      return { ...deps, newId: () => `${name}-${deps.newId()}` };
+    };
+    const evening = (blockId: string) => ({
+      date: '2026-11-11',
+      items: [{ blockId, outcome: 'not' as const, comment: '', later: 'tomorrow' as const, laterDate: null }],
+      rules: [],
+      rating: 3,
+      note: '',
+    });
+
+    it('ostaje jedna kopija na oba uređaja i na poslužitelju', async () => {
+      const { db: phone, remote } = await setup();
+      const { db: tablet } = await createTestDb();
+      const block = await createBlock(phone, LOCAL, blockInput, device('p', '2026-11-11T07:00:00.000Z'));
+      await syncOnce(phone, remote, ids);
+      await syncOnce(tablet, remote, ids);
+
+      // Mobitel u upitu, tablet kroz „Nešto je iskrslo“, oba prije synca.
+      saveEveningCheckin(phone, LOCAL, evening(block.id), device('p2', '2026-11-11T20:00:00.000Z'));
+      applyUnexpected(
+        tablet,
+        LOCAL,
+        { date: '2026-11-11', nowMinutes: 9 * 60, duration: 60, what: '', answers: { [block.id]: { choice: 'tomorrow' } } },
+        device('t', '2026-11-11T09:00:00.000Z'),
+      );
+      for (const db of [phone, tablet, phone, tablet]) await syncOnce(db, remote, ids);
+
+      expect(remote.rows('schedule_blocks').filter((row) => row.date === '2026-11-12')).toHaveLength(1);
+      for (const db of [phone, tablet]) {
+        expect((await listBlocksForDate(db, LOCAL, '2026-11-12')).map((b) => b.title)).toEqual(['Duboki rad']);
+      }
+      expect(await syncOnce(phone, remote, ids)).toMatchObject({ applied: 0, upserted: 0, deleted: 0 });
+    });
+
+    it('kopija odrađena na jednom ostaje odrađena i kad drugi pošalje svoju stariju', async () => {
+      const { db: phone, remote } = await setup();
+      const { db: tablet } = await createTestDb();
+      const block = await createBlock(phone, LOCAL, blockInput, device('p', '2026-11-11T07:00:00.000Z'));
+      await syncOnce(phone, remote, ids);
+      await syncOnce(tablet, remote, ids);
+      saveEveningCheckin(phone, LOCAL, evening(block.id), device('p2', '2026-11-11T20:00:00.000Z'));
+      saveEveningCheckin(tablet, LOCAL, evening(block.id), device('t', '2026-11-11T20:30:00.000Z'));
+      const [copy] = await listBlocksForDate(phone, LOCAL, '2026-11-12');
+      if (!copy) throw new Error('moved block missing');
+      setBlockStatus(phone, LOCAL, copy.id, 'done', device('p3', '2026-11-12T10:00:00.000Z'));
+      for (const db of [phone, tablet, phone]) await syncOnce(db, remote, ids);
+      for (const db of [phone, tablet]) {
+        expect((await listBlocksForDate(db, LOCAL, '2026-11-12')).map((b) => b.status)).toEqual(['done']);
+      }
+    });
   });
 
   describe('ista XP nagrada na dva uređaja', () => {

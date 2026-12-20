@@ -391,6 +391,52 @@ describe('saveEveningCheckin', () => {
     expect((await listBlocksForDate(db, USER, DATE)).find((b) => b.id === gym.id)?.status).toBe('skipped');
   });
 
+  it('premještena aktivnost koju je korisnik obrisao ne vraća se ponovnim spremanjem upita', async () => {
+    const { db, deps, gym } = await setup();
+    const save = (rating: number, later: Partial<Pick<ChecklistAnswer, 'later' | 'laterDate'>>) =>
+      saveEveningCheckin(
+        db,
+        USER,
+        { date: DATE, items: [ans(gym.id, 'not', '', later)], rules: [], rating, note: '' },
+        deps,
+      );
+    save(3, { later: 'tomorrow' });
+    const [moved] = await listBlocksForDate(db, USER, '2026-11-10');
+    if (!moved) throw new Error('moved block missing');
+    deleteBlock(db, USER, moved.id);
+
+    // Samo druga ocjena, pa još jednom: obrisano ostaje obrisano.
+    save(4, { later: 'tomorrow' });
+    save(5, { later: 'tomorrow' });
+    expect(await listBlocksForDate(db, USER, '2026-11-10')).toHaveLength(0);
+
+    // Novi odabrani dan je nova odluka.
+    save(5, { later: 'other', laterDate: '2026-11-14' });
+    save(4, { later: 'other', laterDate: '2026-11-14' });
+    expect((await listBlocksForDate(db, USER, '2026-11-14')).map((b) => b.title)).toEqual(['Teretana']);
+  });
+
+  it('preskoči pa opet sutra: jedna kopija, i kad je prva već odrađena', async () => {
+    const { db, deps, gym } = await setup();
+    const save = (later: ChecklistAnswer['later']) =>
+      saveEveningCheckin(
+        db,
+        USER,
+        { date: DATE, items: [ans(gym.id, 'not', '', { later })], rules: [], rating: 3, note: '' },
+        deps,
+      );
+    save('tomorrow');
+    save('skip');
+    expect(await listBlocksForDate(db, USER, '2026-11-10')).toHaveLength(0);
+    save('tomorrow');
+    const [moved] = await listBlocksForDate(db, USER, '2026-11-10');
+    if (!moved) throw new Error('moved block missing');
+    setBlockStatus(db, USER, moved.id, 'done', deps);
+    save('skip');
+    save('tomorrow');
+    expect((await listBlocksForDate(db, USER, '2026-11-10')).map((b) => b.status)).toEqual(['done']);
+  });
+
   it('odrađeni premješteni blok se ne briše ni ne seli pri ponovnom spremanju', async () => {
     const { db, deps, gym } = await setup();
     const save = (later: Partial<Pick<ChecklistAnswer, 'later' | 'laterDate'>>) =>

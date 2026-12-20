@@ -120,4 +120,28 @@ describe('applyUnexpected (Nešto je iskrslo)', () => {
       applyUnexpected(db, USER, { date: DATE, nowMinutes: at('06:00'), duration: 15, what: 'x', answers: {} }, deps),
     ).toEqual({ laterToday: 0, moved: 0, skipped: 0, xp: 0 });
   });
+
+  it('aktivnost vraćena na planirano pa opet premještena: planirana kopija samo mijenja dan, odrađena ostaje', async () => {
+    const { db, deps, block } = await setup();
+    const a = await block('Trčanje', '10:00', '10:30');
+    const move = (otherDate: string) =>
+      applyUnexpected(
+        db,
+        USER,
+        { date: DATE, nowMinutes: at('10:00'), duration: 60, what: '', answers: { [a.id]: { choice: 'other', otherDate } } },
+        deps,
+      );
+    move('2026-11-12');
+    setBlockStatus(db, USER, a.id, 'planned', deps);
+    move('2026-11-13');
+    expect(await listBlocksForDate(db, USER, '2026-11-12')).toHaveLength(0);
+    const [copy] = await listBlocksForDate(db, USER, '2026-11-13');
+    if (!copy) throw new Error('moved block missing');
+
+    setBlockStatus(db, USER, copy.id, 'done', deps);
+    setBlockStatus(db, USER, a.id, 'planned', deps);
+    expect(move('2026-11-14')).toMatchObject({ moved: 1 });
+    expect((await listBlocksForDate(db, USER, '2026-11-13')).map((b) => b.status)).toEqual(['done']);
+    expect((await listBlocksForDate(db, USER, '2026-11-14')).map((b) => b.status)).toEqual(['planned']);
+  });
 });

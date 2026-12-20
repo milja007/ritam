@@ -2,16 +2,13 @@
 
 Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu u `docs/PROGRESS-ARCHIVE.md` (sesije ga ne čitaju, osim `grep` za konkretan detalj).
 
-## 2026-12-20 · Sesija 00:43 — sve što prelazi ponoć
-- #1: nema novih Codexovih zahtjeva (#95–#101 čekaju pregled), Borninih odgovora ni bug issueja; #83 je Bornin. Expo `latest` i dalje 58.1.4 (pitanje 96).
-- Plan = napravljeno (PR #102, bez migracije, paketa i native promjena):
-  1. Večernji upit otvoren u ponoć zatvorio bi se i ponovo otvorio prazan, jer se današnji raspored tada učitava ispočetka → upit ostaje na svom danu do zatvaranja (i preko 04:00).
-  2. „Odustajem“, „Nešto je iskrslo“, dodavanje i plan za danas otvoreni prije ponoći, a potvrđeni poslije, mijenjali su **novi** dan → vrijede za dan kad su otvoreni. Dan se mijenja točno u ponoć i pri povratku u app.
-  3. Vikend pomak večernjeg upita preko ponoći (21:15 + 3 h) zakazivao je obavijest 24 h prerano → stiže iza ponoći iste noći (najkasnije 03:45), s tekstom za dan upita.
-  4. Kartica za prijavu sna više se ne nudi odmah iza ponoći (od 04:00 ili od ranijeg ciljanog buđenja).
-  5. XP ne ostaje kad drugi uređaj istu aktivnost kasnije prijavi kao neodrađenu ili zabranu kao „Prekršio“.
-  6. Plan za sutra: „Dodaj“ dok se diktira više ne vraća tekst u polje; stavke se ne mogu mijenjati dok ih „Složi mi dan“ slaže; naziv s dvostrukim razmakom ne ruši prijedlog. Widget piše „1 dan niz“.
-- Uočeno, nije mijenjano: „Kasnije danas“ u Iskrslom smije pasti iza kreveta; kad oba uređaja premjeste istu aktivnost, ostaju dvije kopije.
+## 2026-12-20 · Sesija 06:43 — premještene aktivnosti bez duplikata
+- #1: nema novih Codexovih zahtjeva (#95–#102 čekaju pregled), Borninih odgovora ni bug issueja; #83 je Bornin. Expo `latest` i dalje 58.1.4 (pitanje 96).
+- Plan = napravljeno (bez migracije, paketa i native promjena):
+  1. Ista aktivnost premještena na dva uređaja prije synca ostavljala je dvije kopije → id kopije izveden je iz izvorne aktivnosti (`derivedId`), pa ih sync spoji; zadnja promjena pobjeđuje.
+  2. Kopija „za sutra“ koju korisnik obriše vraćala se čim se upit ponovo spremi (npr. druga ocjena) → ostaje obrisana dok ne odabere drugi dan.
+  3. Aktivnost vraćena na planirano pa opet premještena ne udvaja planiranu kopiju.
+- Ostaje: kopije nastale prije ove verzije (slučajni id) ne spajaju se; kad drugi uređaj kasnije u upitu odabere „preskoči“, kopija s prvog ostaje. „Kasnije danas“ u Iskrslom i dalje smije pasti iza kreveta.
 
 ## 2026-11-21 · Borna: migracije i deploy gotovi (chat)
 - Odgovor na 84 i 77 (Borna, chat 2026-11-21): na Macu primijenjeno svih 7 remote migracija (`db push`, dry-run prije i poslije), deployani `plan-day`, `parse-input`, `write-report`; `ANTHROPIC_API_KEY` postoji. Claude provjerio preko Supabase MCP-a (samo čitanje): remote ima 14 migracija do `20261119030000_income`, sve 3 funkcije `ACTIVE`, verzija 2.

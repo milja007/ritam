@@ -4,6 +4,17 @@ Puni stari dnevnik, premješten iz `docs/PROGRESS.md` radi uštede konteksta. Au
 
 Najnovije na vrhu. Svaka sesija: datum · korak · što je napravljeno · što je sljedeće · problemi/odluke.
 
+## 2026-12-20 · Sesija 00:43 — sve što prelazi ponoć
+- #1: nema novih Codexovih zahtjeva (#95–#101 čekaju pregled), Borninih odgovora ni bug issueja; #83 je Bornin. Expo `latest` i dalje 58.1.4 (pitanje 96).
+- Plan = napravljeno (PR #102, bez migracije, paketa i native promjena):
+  1. Večernji upit otvoren u ponoć zatvorio bi se i ponovo otvorio prazan, jer se današnji raspored tada učitava ispočetka → upit ostaje na svom danu do zatvaranja (i preko 04:00).
+  2. „Odustajem“, „Nešto je iskrslo“, dodavanje i plan za danas otvoreni prije ponoći, a potvrđeni poslije, mijenjali su **novi** dan → vrijede za dan kad su otvoreni. Dan se mijenja točno u ponoć i pri povratku u app.
+  3. Vikend pomak večernjeg upita preko ponoći (21:15 + 3 h) zakazivao je obavijest 24 h prerano → stiže iza ponoći iste noći (najkasnije 03:45), s tekstom za dan upita.
+  4. Kartica za prijavu sna više se ne nudi odmah iza ponoći (od 04:00 ili od ranijeg ciljanog buđenja).
+  5. XP ne ostaje kad drugi uređaj istu aktivnost kasnije prijavi kao neodrađenu ili zabranu kao „Prekršio“.
+  6. Plan za sutra: „Dodaj“ dok se diktira više ne vraća tekst u polje; stavke se ne mogu mijenjati dok ih „Složi mi dan“ slaže; naziv s dvostrukim razmakom ne ruši prijedlog. Widget piše „1 dan niz“.
+- Uočeno, nije mijenjano: „Kasnije danas“ u Iskrslom smije pasti iza kreveta; kad oba uređaja premjeste istu aktivnost, ostaju dvije kopije.
+
 ## 2026-12-19 · Sesija 21:43 — prva prijava na novom uređaju
 - #1: nema novih Codexovih zahtjeva (#95–#99 čekaju pregled), Borninih odgovora ni bug issueja; #83 je Bornin. Expo `latest` i dalje 58.1.4 (pitanje 96).
 - Nalaz: prijava je u Profilu, dakle tek nakon onboardinga. Na novom ili ponovno instaliranom uređaju zadane postavke iz onboardinga bile su novije od onih na računu, pa ih je prvi sync prepisao na **svim** uređajima (trackeri, ciljevi, stanje novca, vremena, tema).
