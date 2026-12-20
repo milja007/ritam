@@ -16,6 +16,7 @@ import {
   getBlock,
   getSettings,
   listBlocksBetween,
+  listXpEvents,
   listBlocksForDate,
   patchSettings,
   saveSettings,
@@ -371,5 +372,52 @@ describe('schedule_blocks repo', () => {
     expect((await getBlock(db, USER, created.id))?.note).toBeNull();
     expect(setBlockNote(db, OTHER, created.id, 'tuđe', deps)).toBeNull();
     expect(() => setBlockNote(db, USER, created.id, 'x'.repeat(2001), deps)).toThrow(ZodError);
+  });
+
+  it('isti status ili ista bilješka ne pišu blok ni XP (sync ne pregazi drugi uređaj)', async () => {
+    const { db } = await createTestDb();
+    const deps = testDeps();
+    const created = await createBlock(db, USER, block(), deps);
+    const done = setBlockStatus(db, USER, created.id, 'done', deps);
+    const [xp] = await listXpEvents(db, USER);
+    expect(xp).toBeDefined();
+
+    // Dvostruki dodir / „Gotovo“ na obavijesti za već odrađeno.
+    expect(setBlockStatus(db, USER, created.id, 'done', deps)).toEqual(done);
+    expect((await getBlock(db, USER, created.id))?.updatedAt).toBe(done?.updatedAt);
+    expect(await listXpEvents(db, USER)).toEqual([xp]);
+
+    const noted = setBlockNote(db, USER, created.id, 'Kasnio bus', deps);
+    expect(setBlockNote(db, USER, created.id, 'Kasnio bus', deps)).toEqual(noted);
+    expect((await getBlock(db, USER, created.id))?.updatedAt).toBe(noted?.updatedAt);
+    expect(setBlockNote(db, USER, created.id, null, deps)?.note).toBeNull();
+    expect(setBlockNote(db, USER, created.id, null, deps)?.updatedAt).toBe(
+      (await getBlock(db, USER, created.id))?.updatedAt,
+    );
+  });
+
+  it('XP zadatka: ista nagrada ostaje isti zapis, druga ga zamijeni, poništena ga ukloni', async () => {
+    const { db } = await createTestDb();
+    const deps = testDeps();
+    const created = await createBlock(db, USER, block(), deps);
+    setBlockStatus(db, USER, created.id, 'done', deps);
+    const [doneXp] = await listXpEvents(db, USER);
+
+    setBlockStatus(db, USER, created.id, 'partial', deps);
+    const partial = await listXpEvents(db, USER);
+    expect(partial).toHaveLength(1);
+    expect(partial[0].id).not.toBe(doneXp.id);
+    expect(partial[0].amount).toBeLessThan(doneXp.amount);
+
+    setBlockStatus(db, USER, created.id, 'done', deps);
+    const again = await listXpEvents(db, USER);
+    expect(again).toHaveLength(1);
+    expect(again[0].amount).toBe(doneXp.amount);
+
+    setBlockStatus(db, USER, created.id, 'planned', deps);
+    expect(await listXpEvents(db, USER)).toEqual([]);
+    // Bez XP-a i bez nagrade: ništa se ne briše ni ne piše.
+    setBlockStatus(db, USER, created.id, 'skipped', deps);
+    expect(await listXpEvents(db, USER)).toEqual([]);
   });
 });
