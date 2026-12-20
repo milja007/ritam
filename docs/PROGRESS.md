@@ -2,14 +2,13 @@
 
 Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu u `docs/PROGRESS-ARCHIVE.md` (sesije ga ne čitaju, osim `grep` za konkretan detalj).
 
-## 2026-12-20 · Sesija 18:43 — tipkani unos razumije trajanje i vrijeme kako se govore
-- #1: nema otvorenih zahtjeva (Codex odobrio #103–#106), Borninih odgovora ni bug issueja; #83 je Bornin. Expo `latest` i dalje 58.1.4 (pitanje 96).
-- Plan = napravljeno (bez migracije, paketa i native promjena; nova čista logika `src/core/schedule/spoken-time.ts`):
-  1. „Učenje 1h 30min“ spremalo se kao 60 min pod nazivom „Učenje 30min“; „pola sata“, „sat i pol“, „1h30“, „half an hour“ nisu se čitali → svi su trajanje.
-  2. „u podne“, „u pola 8“, „u 9 i 30“, „od 17“, „half past 3“ su vrijeme; „od 9 ujutro do 5“, „od 10 do 2 popodne“, „from 9 to 5“ i „u 8 do 10“ su raspon.
-  3. „Trčanje 5-6 km“ i „Poglavlja 3-5“ više ne postaju termin u 5 ili 3 ujutro; „Predaj do 18:00“ je rok i ostaje u nazivu (prije početak u 18:00).
-  4. Plan za danas: samo vrijeme bez naziva više ne javlja „nema mjesta“.
-- Ostaje: „Post 14h“ i „Igra 12-1“ ostaju u nazivu (dvosmisleno); rok iz teksta („do 18:00“) ne ograničava termin.
+## 2026-12-20 · Sesija 21:43 — promjena bez promjene ne pregazi drugi uređaj
+- #1: nema otvorenih zahtjeva ni Borninih odgovora; nema bug issueja; #83 je Bornin. `expo install --check` ne radi iz oblaka (api.expo.dev blokiran), npm `latest` i dalje 58.1.4.
+- Plan = napravljeno (bez migracije, paketa i native promjena; HIGH_RISK zbog `src/db/**`):
+  1. `setBlockStatus` s istim statusom (dvostruki dodir, „Gotovo“ na obavijesti za već odrađeno) i `setBlockNote` s istom bilješkom ne pišu blok — prije je noviji `updatedAt` pri syncu pregazio promjenu s drugog uređaja.
+  2. `syncBlockTaskXp` zadržava postojeći ispravan XP (isti iznos i dan): ponovljen večernji upit više ne briše i ne upisuje iznova XP svih odrađenih aktivnosti.
+  3. Quest: Spremi bez izmjena, već označena etapa ili isto stanje ne pišu ništa (kao ciljevi i zadaci).
+- Plan je zapisan nakon prvog commita (mala skupina popravaka) — odstupanje od redoslijeda iz CLAUDE.md.
 
 ## 2026-11-21 · Borna: migracije i deploy gotovi (chat)
 - Odgovor na 84 i 77 (Borna, chat 2026-11-21): na Macu primijenjeno svih 7 remote migracija (`db push`, dry-run prije i poslije), deployani `plan-day`, `parse-input`, `write-report`; `ANTHROPIC_API_KEY` postoji. Claude provjerio preko Supabase MCP-a (samo čitanje): remote ima 14 migracija do `20261119030000_income`, sve 3 funkcije `ACTIVE`, verzija 2.
@@ -17,7 +16,7 @@ Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu
 - iOS dev build radi na simulatoru (iPhone 17 Pro): Profil, orb-plamen, rang, teme OK; Zdravlje uključeno. Lokalni `.env` s `EXPO_PUBLIC_FEATURE_AUTH=1` (sync smije biti uključen jer je 84 riješeno).
 - Još na uređaju: magic link, stvarni „Složi mi dan“, san iz Healtha. `expo install --check`: 14 Expo paketa ima noviji SDK 58 patch — zaseban PR.
 
-- Starije sesije (2026-11-28 – 2026-12-20 15:43) su u arhivi. `npm audit fix --force` NE pokretati (vraća Expo na SDK 52).
+- Starije sesije (2026-11-28 – 2026-12-20 18:43) su u arhivi. `npm audit fix --force` NE pokretati (vraća Expo na SDK 52).
 
 
 ## Stanje
