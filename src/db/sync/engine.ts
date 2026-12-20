@@ -36,6 +36,7 @@ import * as schema from '../schema';
 import type { PullCursor, RemoteStore } from './remote';
 import {
   APPLYING_REMOTE,
+  FIRST_PULL_DONE,
   LAST_SYNC,
   REMOTE_USER,
   TOMBSTONE_CURSOR,
@@ -284,10 +285,13 @@ export async function pull(
   onChange: (change: RemoteChange) => void = () => undefined,
 ): Promise<PullResult> {
   const result: PullResult = { applied: 0, skipped: 0, removedLocally: 0 };
+  // Prazna tablica ne ostavlja kursor, pa on sam ne kaže je li ovo prva prijava (npr. prvi uređaj
+  // računa povlači vlastite retke tek u drugom syncu). `LAST_SYNC` imaju uređaji starije verzije.
+  const pulledBefore = getState(db, FIRST_PULL_DONE) !== null || getState(db, LAST_SYNC) !== null;
 
   for (const table of SYNC_TABLES) {
     let cursor = readCursor(db, table);
-    const firstPull = cursor === null;
+    const firstPull = cursor === null && !pulledBefore;
     // Nakon prvog retka bez roditelja spremljeni kursor stoji ispred njega; čitanje ide dalje.
     let held = false;
     const pulledIds = new Set<string>();
@@ -341,6 +345,7 @@ export async function pull(
     setState(db, TOMBSTONE_CURSOR, String(afterId));
     if (tombstones.length < PULL_PAGE) break;
   }
+  setState(db, FIRST_PULL_DONE, '1');
   return result;
 }
 
