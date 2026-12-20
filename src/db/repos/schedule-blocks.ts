@@ -151,6 +151,13 @@ export function setBlockStatus(
   return db.transaction((tx) => {
     const row = tx.select().from(scheduleBlocks).where(ownBlock(userId, id)).get();
     if (!row) return null;
+    const previous = scheduleBlockSchema.parse(row);
+    if (previous.status === status) {
+      // Isti status (dvostruki dodir, „Gotovo“ na obavijesti za već odrađeno) ne piše blok: noviji
+      // `updatedAt` bi pri syncu pregazio promjenu s drugog uređaja. XP se samo provjeri.
+      syncBlockTaskXp(tx, previous, deps);
+      return previous;
+    }
     const next = scheduleBlockSchema.parse({ ...row, status, updatedAt: deps.now().toISOString() });
     tx.update(scheduleBlocks)
       .set({ status: next.status, updatedAt: next.updatedAt })
@@ -171,7 +178,7 @@ export function deleteBlock(db: RitamDb, userId: string, id: string): boolean {
 }
 
 /**
- * Postavlja ili briše (`null`) bilješku bloka. Ne dira status ni XP.
+ * Postavlja ili briše (`null`) bilješku bloka. Ne dira status ni XP; ista bilješka ne piše ništa.
  * Vraća `null` ako blok ne postoji.
  */
 export function setBlockNote(
@@ -184,6 +191,9 @@ export function setBlockNote(
   return db.transaction((tx) => {
     const row = tx.select().from(scheduleBlocks).where(ownBlock(userId, id)).get();
     if (!row) return null;
+    const previous = scheduleBlockSchema.parse(row);
+    // Ista bilješka (Spremi bez promjene) ne piše ništa — bez praznog synca. Neispravna i dalje baca.
+    if (previous.note === note) return previous;
     const next = scheduleBlockSchema.parse({ ...row, note, updatedAt: deps.now().toISOString() });
     tx.update(scheduleBlocks)
       .set({ note: next.note, updatedAt: next.updatedAt })

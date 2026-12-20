@@ -465,6 +465,7 @@ describe('saveEveningCheckin', () => {
     expect((await listXpEvents(db, USER)).map((e) => [e.source, e.sourceId, e.amount])).toEqual([
       ['task', work.id, 15],
     ]);
+    const [ticked] = await listXpEvents(db, USER);
 
     const result = saveEveningCheckin(
       db,
@@ -476,6 +477,8 @@ describe('saveEveningCheckin', () => {
     const xp = await listXpEvents(db, USER);
     expect(xp.filter((e) => e.source === 'task')).toHaveLength(1);
     expect(xp.reduce((sum, e) => sum + e.amount, 0)).toBe(30);
+    // Potvrda iste nagrade ne briše i ne upisuje XP iznova (isti zapis, bez praznog synca).
+    expect(xp.find((e) => e.source === 'task')).toEqual(ticked);
 
     // Upit kaže Djelomično → XP zadatka se smanjuje na 8, ne dodaje.
     saveEveningCheckin(

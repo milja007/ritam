@@ -4,6 +4,15 @@ Puni stari dnevnik, premješten iz `docs/PROGRESS.md` radi uštede konteksta. Au
 
 Najnovije na vrhu. Svaka sesija: datum · korak · što je napravljeno · što je sljedeće · problemi/odluke.
 
+## 2026-12-20 · Sesija 18:43 — tipkani unos razumije trajanje i vrijeme kako se govore
+- #1: nema otvorenih zahtjeva (Codex odobrio #103–#106), Borninih odgovora ni bug issueja; #83 je Bornin. Expo `latest` i dalje 58.1.4 (pitanje 96).
+- Plan = napravljeno (bez migracije, paketa i native promjena; nova čista logika `src/core/schedule/spoken-time.ts`):
+  1. „Učenje 1h 30min“ spremalo se kao 60 min pod nazivom „Učenje 30min“; „pola sata“, „sat i pol“, „1h30“, „half an hour“ nisu se čitali → svi su trajanje.
+  2. „u podne“, „u pola 8“, „u 9 i 30“, „od 17“, „half past 3“ su vrijeme; „od 9 ujutro do 5“, „od 10 do 2 popodne“, „from 9 to 5“ i „u 8 do 10“ su raspon.
+  3. „Trčanje 5-6 km“ i „Poglavlja 3-5“ više ne postaju termin u 5 ili 3 ujutro; „Predaj do 18:00“ je rok i ostaje u nazivu (prije početak u 18:00).
+  4. Plan za danas: samo vrijeme bez naziva više ne javlja „nema mjesta“.
+- Ostaje: „Post 14h“ i „Igra 12-1“ ostaju u nazivu (dvosmisleno); rok iz teksta („do 18:00“) ne ograničava termin.
+
 ## 2026-12-20 · Sesija 15:43 — promjena u Profilu ne prepisuje postavke računa
 - #1: nema otvorenih zahtjeva (#103–#105 čekaju pregled), Borninih odgovora ni bug issueja; #83 je Bornin. Expo `latest` i dalje 58.1.4 (pitanje 96).
 - Plan = napravljeno (bez migracije, paketa i native promjena):
