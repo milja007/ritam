@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import {
+  bedMinutesOn,
   bedtimeOn,
   isWeekend,
   wakeShiftMinutes,
@@ -36,6 +37,13 @@ describe('vikend', () => {
     expect(bedtimeOn(SETTINGS, '2026-11-15')).toBe('23:00'); // ned → pon
     expect(bedtimeOn({ ...SETTINGS, sleepHours: 7.5 }, '2026-11-12')).toBe('23:30');
     expect(bedtimeOn(SETTINGS, 'x')).toBeNull();
+  });
+
+  it('bedMinutesOn: krevet iza ponoći ne skraćuje dan', () => {
+    expect(bedMinutesOn(SETTINGS, '2026-11-12')).toBe(23 * 60);
+    expect(bedMinutesOn(SETTINGS, '2026-11-13')).toBeNull(); // 01:00
+    expect(bedMinutesOn({ wakeTime: '17:00', weekendWakeTime: null, sleepHours: 8 }, '2026-11-12')).toBeNull(); // 09:00
+    expect(bedMinutesOn(SETTINGS, 'x')).toBeNull();
   });
 });
 

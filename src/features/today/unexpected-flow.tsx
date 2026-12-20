@@ -30,6 +30,8 @@ type UnexpectedFlowProps = {
   /** Minute od ponoći kad je flow otvoren — početak prozora (ne pomiče se dok je otvoren). */
   nowMinutes: number;
   blocks: readonly ScheduleBlock[];
+  /** Krevet te večeri u minutama (`bedMinutesOn`): „kasnije danas“ ne ide iza njega. */
+  bedMinutes: number | null;
   /** Spremi; baca grešku ako spremanje ne uspije. */
   onApply: (input: UnexpectedInput) => UnexpectedResult;
   onClose: () => void;
@@ -47,6 +49,7 @@ export function UnexpectedFlow({
   date,
   nowMinutes,
   blocks,
+  bedMinutes,
   onApply,
   onClose,
   initialWhat = '',
@@ -60,7 +63,10 @@ export function UnexpectedFlow({
   const [failed, setFailed] = useState(false);
   const [done, setDone] = useState<UnexpectedResult | null>(null);
 
-  const plan = useMemo(() => planUnexpected(blocks, nowMinutes, duration), [blocks, nowMinutes, duration]);
+  const plan = useMemo(
+    () => planUnexpected(blocks, nowMinutes, duration, bedMinutes),
+    [blocks, nowMinutes, duration, bedMinutes],
+  );
   const affected = plan?.affected ?? [];
   const days = otherDayOptions(date);
 

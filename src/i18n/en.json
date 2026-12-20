@@ -1087,7 +1087,7 @@
     "other": "Another day",
     "skip": "Skip",
     "otherDayLabel": "Which day?",
-    "noSlotToday": "No free slot of the same length left today.",
+    "noSlotToday": "No free slot of the same length left before bedtime.",
     "confirm": "Save",
     "cancel": "Cancel",
     "saveError": "Saving failed. Please try again.",

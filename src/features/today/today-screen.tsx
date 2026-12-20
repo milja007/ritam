@@ -8,6 +8,7 @@ import type { BlockStatus, ScheduleBlock } from '@/core/domain';
 import { flameBlockId } from '@/core/ember';
 import { blockStatusHaptic } from '@/core/haptics';
 import {
+  bedMinutesOn,
   blockPhase,
   canGiveUp,
   daySchedule,
@@ -501,6 +502,7 @@ export function TodayScreen() {
           date={unexpectedAt.date}
           nowMinutes={unexpectedAt.minutes}
           blocks={unexpectedAt.blocks}
+          bedMinutes={morning.settings === null ? null : bedMinutesOn(morning.settings, unexpectedAt.date)}
           onApply={day.unexpected}
           initialWhat={unexpectedWhat}
           onClose={() => {

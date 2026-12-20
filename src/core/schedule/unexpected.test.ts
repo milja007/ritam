@@ -62,6 +62,22 @@ describe('planUnexpected', () => {
     expect(defaultUnexpectedChoice(rest!.affected[0]!)).toBe('tomorrow');
   });
 
+  it('kasnije danas ne ide iza kreveta', () => {
+    const affected = b('x', '19:00', '20:00');
+    const fixed = b('fixed', '20:30', '21:30', { kind: 'fixed' });
+    const plan = (blocks: B[], bed: number | null) =>
+      planUnexpected(blocks, at('19:00'), 60, bed)?.affected[0]?.laterToday;
+    expect(plan([affected, fixed], null)).toEqual({ start: '21:30', end: '22:30' });
+    expect(plan([affected, fixed], at('22:30'))).toEqual({ start: '21:30', end: '22:30' });
+    expect(plan([affected, fixed], at('22:00'))).toBeNull();
+    // Korisnik je sam nešto stavio iza kreveta: dan te večeri traje dulje.
+    const late = b('late', '22:30', '23:00');
+    expect(plan([affected, fixed, late], at('22:00'))).toEqual({ start: '21:30', end: '22:30' });
+    expect(plan([affected, fixed, { ...late, status: 'skipped' }], at('22:00'))).toBeNull();
+    // Krevet je već prošao.
+    expect(planUnexpected([b('y', '22:15', '22:45')], at('22:15'), 15, at('22:00'))?.affected[0]?.laterToday).toBeNull();
+  });
+
   it('zadani izbor i XP pravilo', () => {
     const plan = planUnexpected([b('x', '10:00', '10:30')], at('10:00'), 15);
     expect(plan?.affected[0]?.laterToday).toEqual({ start: '10:15', end: '10:45' });
