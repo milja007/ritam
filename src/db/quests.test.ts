@@ -145,6 +145,30 @@ describe('epski questovi (repo)', () => {
     expect(updated?.milestones[1].id).not.toBe(b.id);
   });
 
+  it('bez stvarne promjene ne piše ništa (sync ne pregazi drugi uređaj)', async () => {
+    const { db, deps } = await setup();
+    const quest = createQuest(db, USER, input, deps);
+    const [a] = quest.milestones;
+    const marked = setQuestMilestoneDone(db, USER, quest.id, a.id, true, '2026-11-17', deps);
+    expect(marked?.updatedAt).not.toBe(quest.updatedAt);
+    const stamp = () => listQuests(db, USER)[0].updatedAt;
+
+    // Spremi u uređivaču bez izmjena (postojeće etape s id-jem).
+    const same = { ...input, milestones: marked!.milestones.map(({ id, title }) => ({ id, title })) };
+    expect(updateQuest(db, USER, quest.id, same, deps)).toEqual(marked);
+    // Već označena etapa, nepoznata etapa, isto stanje.
+    expect(setQuestMilestoneDone(db, USER, quest.id, a.id, true, '2026-11-18', deps)).toEqual(marked);
+    expect(setQuestMilestoneDone(db, USER, quest.id, 'nema', true, '2026-11-18', deps)).toEqual(marked);
+    expect(setQuestStatus(db, USER, quest.id, 'active', '2026-11-18', deps)).toEqual(marked);
+    expect(stamp()).toBe(marked?.updatedAt);
+
+    // Stvarna promjena i dalje piše.
+    const renamed = updateQuest(db, USER, quest.id, { ...same, title: 'Maraton' }, deps);
+    expect(renamed?.title).toBe('Maraton');
+    expect(stamp()).toBe(renamed?.updatedAt);
+    expect(renamed?.updatedAt).not.toBe(marked?.updatedAt);
+  });
+
   it('nepostojeći quest → null; brisanje questa', async () => {
     const { db, deps } = await setup();
     expect(setQuestStatus(db, USER, 'nema', 'done', '2026-11-17', deps)).toBeNull();

@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm';
 
 import { questSchema, type Quest, type QuestMilestone, type QuestStatus } from '@/core/domain';
 import { canStartQuest, sortQuests } from '@/core/gamification';
+import { sameJson } from '@/core/sync';
 
 import type { RitamDb } from '../db';
 import { quests } from '../schema';
@@ -109,8 +110,11 @@ function change(
   return db.transaction((tx) => {
     const previous = readQuest(tx, userId, id);
     if (previous === null) return null;
-    const next = questSchema.parse({ ...apply(previous, tx), updatedAt: deps.now().toISOString() });
-    return save(tx, next);
+    const candidate = questSchema.parse({ ...apply(previous, tx), updatedAt: previous.updatedAt });
+    // Bez stvarne promjene (Spremi bez izmjena, već označena etapa) ne piše ništa: noviji
+    // `updatedAt` bi pri syncu pregazio promjenu istog questa s drugog uređaja.
+    if (sameJson(candidate, previous)) return previous;
+    return save(tx, { ...candidate, updatedAt: deps.now().toISOString() });
   });
 }
 
