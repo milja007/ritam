@@ -66,6 +66,18 @@ describe('runSync', () => {
     expect(mockCalls).toEqual(REFRESH);
   });
 
+  it('postavke s računa prikažu se čim stignu, prije kraja prolaza', async () => {
+    let duringPass: string[] = [];
+    mockSyncOnce.mockImplementation(async (onChange) => {
+      onChange({ table: 'settings', firstPull: true });
+      await Promise.resolve();
+      duringPass = [...mockCalls];
+      return done;
+    });
+    await runSync();
+    expect(duringPass).toEqual(['settings']);
+  });
+
   it('prolaz koji pukne nakon zapisa ipak osvježi ekrane', async () => {
     const log = jest.spyOn(console, 'error').mockImplementation(() => undefined);
     mockSyncOnce.mockImplementation(async (onChange) => {
@@ -73,7 +85,7 @@ describe('runSync', () => {
       throw new Error('network');
     });
     await runSync();
-    expect(mockCalls).toEqual(REFRESH);
+    expect(mockCalls).toEqual(['settings', ...REFRESH]);
     log.mockRestore();
   });
 });

@@ -17,6 +17,7 @@ import {
   getSettings,
   listBlocksBetween,
   listBlocksForDate,
+  patchSettings,
   saveSettings,
   setBlockNote,
   setBlockStatus,
@@ -200,6 +201,18 @@ describe('settings repo', () => {
       saveSettings(db, USER, { ...settingsInput, windDownMinutes: -5 }, deps),
     ).rejects.toBeInstanceOf(ZodError);
     expect(await getSettings(db, USER)).toEqual(saved);
+  });
+
+  it('patchSettings mijenja samo zadana polja; bez postavki null, neispravno ne piše', async () => {
+    const { db } = await createTestDb();
+    const deps = testDeps();
+    expect(patchSettings(db, USER, { theme: 'dark' }, deps)).toBeNull();
+    const saved = await saveSettings(db, USER, settingsInput, deps);
+    const patched = patchSettings(db, USER, { theme: 'dark' }, deps);
+    expect(patched).toEqual({ ...saved, theme: 'dark', updatedAt: patched?.updatedAt });
+    expect((patched?.updatedAt ?? '') > saved.updatedAt).toBe(true);
+    expect(() => patchSettings(db, USER, { windDownMinutes: -5 }, deps)).toThrow(ZodError);
+    expect(await getSettings(db, USER)).toEqual(patched);
   });
 
   it('briše postavke', async () => {

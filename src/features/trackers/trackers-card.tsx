@@ -241,13 +241,13 @@ function EntryList({ kind, date, entries, remove }: { kind: TrackerKind; date: s
 }
 
 function QuickAdd({ kind, date, add }: { kind: TrackerKind; date: string; add: SectionProps['add'] }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
   const [error, setError] = useState<'invalid' | 'failed' | null>(null);
 
   function submit() {
-    const value = kind === 'calories' ? parseKcal(amount) : parseEuroCents(amount);
+    const value = kind === 'calories' ? parseKcal(amount, i18n.language) : parseEuroCents(amount, i18n.language);
     if (value === null) {
       setError('invalid');
       return;

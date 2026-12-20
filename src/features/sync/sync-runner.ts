@@ -73,6 +73,8 @@ async function runOnce(): Promise<void> {
       (change) => {
         changed = true;
         if (change.table === 'xp_events' && change.firstPull) historyArrived = true;
+        // Postavke stižu prve, a povijest računa može trajati: Profil ih pokaže odmah, ne tek na kraju.
+        if (change.table === 'settings') void reloadSettings();
       },
     );
     if (result.removedLocally > 0) changed = true;
@@ -90,6 +92,10 @@ async function runOnce(): Promise<void> {
   }
 }
 
+async function reloadSettings(): Promise<void> {
+  await loadSettings().catch((error: unknown) => console.error('Reloading settings after sync failed', error));
+}
+
 /** Podaci s drugog uređaja: osvježi ekrane, postavke (jezik, tema) i obavijesti. */
 async function showRemoteChanges(historyArrived: boolean): Promise<void> {
   // Razina s računa nije osvojena sada: novi uređaj je samo zabilježi, bez slavlja.
@@ -98,7 +104,7 @@ async function showRemoteChanges(historyArrived: boolean): Promise<void> {
       .then((events) => acknowledgeLevel(levelProgress(totalXp(events)).level))
       .catch((error: unknown) => console.error('Recording the synced level failed', error));
   }
-  await loadSettings().catch((error: unknown) => console.error('Reloading settings after sync failed', error));
+  await reloadSettings();
   notifyBlocksChanged();
   notifyProgressChanged();
   void syncNotificationsNow();

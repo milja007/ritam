@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Switch, View } from 'react-native';
+import { Platform, StyleSheet, Switch, View } from 'react-native';
 
 import { CALORIE_GOAL_MAX, CALORIE_GOAL_MIN, MONEY_PERIODS, type MoneyPeriod, type Settings } from '@/core/domain';
 import { radius, spacing } from '@/core/theme';
@@ -12,7 +12,8 @@ import { Text } from '@/ui/text';
 import { TextField } from '@/ui/text-field';
 import { useAppTheme } from '@/ui/theme';
 
-import { formatEuro, parseBalanceCents, parseEuroCents, parseKcal } from './format';
+import { euroField, formatEuro, parseBalanceCents, parseEuroCents, parseKcal } from './format';
+import { useStoredField } from './use-stored-field';
 
 type TrackersSettingsProps = {
   settings: Settings;
@@ -20,9 +21,11 @@ type TrackersSettingsProps = {
   today: string;
 };
 
-/** Iznos u centima kao tekst za polje („12,50“ / „12.50“), bez oznake valute. */
-const euroField = (cents: number | null, language: string) =>
-  cents === null ? '' : (cents / 100).toFixed(2).replace('.', language.startsWith('en') ? '.' : ',');
+/**
+ * Stanje smije biti u minusu, a `decimal-pad` nema tipku minus: iOS je ima na `numbers-and-punctuation`
+ * (samo iOS), Android na `numeric` (broj s predznakom).
+ */
+const SIGNED_KEYBOARD = Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'numeric';
 
 /**
  * Profil → Trackeri (korak 31b): kalorije i novac, isključeni po defaultu. Cilj kalorija s
@@ -33,24 +36,24 @@ export function TrackersSettings({ settings, save, today }: TrackersSettingsProp
   const { t, i18n } = useTranslation();
   const { colors } = useAppTheme();
   const language = i18n.language;
-  const [goal, setGoal] = useState(settings.calorieGoal === null ? '' : String(settings.calorieGoal));
-  const [limit, setLimit] = useState(euroField(settings.moneyLimitCents, language));
-  const [period, setPeriod] = useState<MoneyPeriod>(settings.moneyPeriod ?? 'week');
-  const [balance, setBalance] = useState(euroField(settings.moneyBalanceCents, language));
+  const [goal, setGoal] = useStoredField(settings.calorieGoal, (stored) => (stored === null ? '' : String(stored)));
+  const [limit, setLimit] = useStoredField(settings.moneyLimitCents, (stored) => euroField(stored, language));
+  const [period, setPeriod] = useStoredField(settings.moneyPeriod, (stored): MoneyPeriod => stored ?? 'week');
+  const [balance, setBalance] = useStoredField(settings.moneyBalanceCents, (stored) => euroField(stored, language));
   // Isti iznos smije se ponovo potvrditi (stanje tada vrijedi od danas).
   const [balanceTouched, setBalanceTouched] = useState(false);
   const [invalid, setInvalid] = useState<'goal' | 'limit' | 'balance' | null>(null);
 
-  const parsedGoal = parseKcal(goal, CALORIE_GOAL_MAX);
+  const parsedGoal = parseKcal(goal, language, CALORIE_GOAL_MAX);
   const goalValid = parsedGoal !== null && parsedGoal >= CALORIE_GOAL_MIN;
   const goalChanged = (goalValid ? parsedGoal : null) !== settings.calorieGoal || (goal.trim() !== '' && !goalValid);
-  const parsedLimit = parseEuroCents(limit);
+  const parsedLimit = parseEuroCents(limit, language);
   // Razdoblje bez limita ne znači ništa, pa samo po sebi ne nudi spremanje.
   const limitChanged =
     limit.trim() === ''
       ? settings.moneyLimitCents !== null
       : parsedLimit !== settings.moneyLimitCents || period !== settings.moneyPeriod;
-  const parsedBalance = parseBalanceCents(balance);
+  const parsedBalance = parseBalanceCents(balance, language);
   const balanceChanged =
     balance.trim() === ''
       ? settings.moneyBalanceCents !== null
@@ -190,7 +193,7 @@ export function TrackersSettings({ settings, save, today }: TrackersSettingsProp
                 setBalanceTouched(true);
                 setInvalid(null);
               }}
-              keyboardType="decimal-pad"
+              keyboardType={SIGNED_KEYBOARD}
               maxLength={12}
             />
             {settings.moneyBalanceCents !== null && settings.moneyBalanceOn !== null && !balanceChanged ? (

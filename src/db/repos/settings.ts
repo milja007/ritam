@@ -43,6 +43,36 @@ export async function saveSettings(
   return next;
 }
 
+/**
+ * Promijeni samo zadana polja postavki, nad onim što je **sada** u bazi (ne nad kopijom u memoriji):
+ * sync je u međuvremenu mogao zapisati postavke s računa, a ostala polja ih ne smiju prepisati.
+ * Čitanje i pisanje su jedna transakcija. `null` kad postavki još nema; neispravna promjena baca
+ * `ZodError` i ništa se ne zapisuje.
+ */
+export function patchSettings(
+  db: RitamDb,
+  userId: string,
+  patch: Partial<SettingsInput>,
+  deps: RepoDeps = defaultRepoDeps,
+): Settings | null {
+  return db.transaction((tx) => {
+    const row = tx.select().from(settings).where(eq(settings.userId, userId)).get();
+    if (!row) return null;
+    const current = settingsSchema.parse(row);
+    const next = settingsSchema.parse({
+      ...current,
+      ...patch,
+      id: current.id,
+      userId,
+      createdAt: current.createdAt,
+      updatedAt: deps.now().toISOString(),
+    });
+    const { id, userId: _owner, createdAt: _created, ...changes } = next;
+    tx.update(settings).set(changes).where(eq(settings.id, id)).run();
+    return next;
+  });
+}
+
 /** Briše postavke korisnika. Vraća je li nešto obrisano. */
 export async function deleteSettings(db: RitamDb, userId: string): Promise<boolean> {
   const result = await db.delete(settings).where(eq(settings.userId, userId)).run();

@@ -4,6 +4,13 @@ Puni stari dnevnik, premješten iz `docs/PROGRESS.md` radi uštede konteksta. Au
 
 Najnovije na vrhu. Svaka sesija: datum · korak · što je napravljeno · što je sljedeće · problemi/odluke.
 
+## 2026-12-20 · Sesija 12:43 — tjedna dijagnoza: promjena koja se drži, pošten rekord
+- #1: nema otvorenih zahtjeva (#103 i #104 čekaju pregled), Borninih odgovora ni bug issueja; #83 je Bornin. Expo `latest` i dalje 58.1.4 (pitanje 96).
+- Plan = napravljeno (bez migracije, paketa i native promjena):
+  1. Prihvaćena promjena tjedna se uspoređivala samo s tjednom prije, pa je drugi tjedan zaredom bez prekršaja pisao „još se ne vidi u brojkama“ → novi ishod „drži“ (HR/EN); bez podataka za to područje dijagnoza ne tvrdi ništa.
+  2. „Novi rekord tjedna/mjeseca/godine“ mogao je donijeti i jedan dobar dan → tekuće razdoblje sada treba isti najmanji broj zaključenih dana kao i ranija.
+- Uočeno, nije mijenjano: bedž „7 dana bez prekršaja“ prekida i dan kad nijedna zabrana ne vrijedi (opisano i u testu; promjena bi bila proizvodna odluka).
+
 ## 2026-12-20 · Sesija 09:43 — kraj godine iza ponoći, Iskrslo do kreveta
 - #1: nema otvorenih zahtjeva (#103 čeka pregled), Borninih odgovora ni bug issueja; #83 je Bornin. Expo `latest` i dalje 58.1.4 (pitanje 96).
 - Plan = napravljeno (bez migracije, paketa i native promjena):
