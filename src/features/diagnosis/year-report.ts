@@ -26,13 +26,16 @@ export type YearReportState = {
  * Dijagnoza godine `year` ("YYYY", korak 37b): napravi je (ili osvježi) iz lokalnih podataka čim
  * je dostupna. `refresh` se promijeni kad se podaci godine promijene (učitani podaci taba).
  * `enabled = false`: ne čita bazu (npr. prošla godina izvan siječnja).
+ *
+ * `checkinDay` je dan večernjeg upita (prije 04:00 jučer): dok se upit zadnjeg dana razdoblja još može
+ * ispuniti, razdoblje nije gotovo — inače bi iza ponoći dijagnoza nastala bez svog zadnjeg dana.
  */
-export function useYearReport(year: string, today: string, refresh: unknown, enabled = true): YearReportState {
+export function useYearReport(year: string, checkinDay: string, refresh: unknown, enabled = true): YearReportState {
   const { t, i18n } = useTranslation();
   const locale = i18n.language === 'en' ? 'en' : 'hr';
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [written, setWritten] = useState<{ base: YearDiagnosis; diagnosis: YearDiagnosis | null } | null>(null);
-  const key = `${year}|${today}|${enabled ? 1 : 0}`;
+  const key = `${year}|${checkinDay}|${enabled ? 1 : 0}`;
 
   useEffect(() => {
     let active = true;
@@ -44,7 +47,7 @@ export function useYearReport(year: string, today: string, refresh: unknown, ena
         return;
       }
       try {
-        const result = generateYearReport(getDb(), LOCAL_USER_ID, year, today);
+        const result = generateYearReport(getDb(), LOCAL_USER_ID, year, checkinDay);
         next = result
           ? { key, status: 'ready', diagnosis: result.diagnosis, seen: result.report.seenAt !== null }
           : { key, status: 'none', diagnosis: null, seen: false };
@@ -58,7 +61,7 @@ export function useYearReport(year: string, today: string, refresh: unknown, ena
       active = false;
       clearTimeout(handle);
     };
-  }, [key, year, today, refresh, enabled]);
+  }, [key, year, checkinDay, refresh, enabled]);
 
   const markSeen = useCallback(() => {
     const start = `${year}-01-01`;
@@ -74,7 +77,7 @@ export function useYearReport(year: string, today: string, refresh: unknown, ena
   const current = loaded !== null && loaded.key === key ? loaded : null;
   const base = current?.status === 'ready' ? current.diagnosis : null;
   // Korak 31e: riječi modela samo za svježu godinu (31. 12. ili 1. 1.) i s oblakom.
-  const wanted = base !== null && base.llm === undefined && isYearFreshForWriting(base.end, today) && canWriteReport();
+  const wanted = base !== null && base.llm === undefined && isYearFreshForWriting(base.end, checkinDay) && canWriteReport();
 
   useEffect(() => {
     if (!wanted || base === null) return;

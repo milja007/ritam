@@ -64,10 +64,10 @@ export function YearScreen() {
   const months = yearMonths(year);
   const scores = state.data?.scores ?? null;
   // Dijagnoza tekuće godine (31. 12. nakon upita); u siječnju i ona prošle godine, dok je svježa.
-  const report = useYearReport(year, now.date, state.data);
+  const report = useYearReport(year, now.eveningDate, state.data);
   const lastYear = String(Number(year) - 1);
   const january = now.date.slice(5, 7) === '01';
-  const lastYearReport = useYearReport(lastYear, now.date, state.data, january && isCurrent);
+  const lastYearReport = useYearReport(lastYear, now.eveningDate, state.data, january && isCurrent);
 
   // 31 točkica mora stati u red i na najužem ekranu.
   const room = width - SCREEN_PADDING - LABEL_WIDTH - spacing.sm - 30 * DOT_GAP;
@@ -218,7 +218,7 @@ export function YearScreen() {
           {isCurrent && lastYearReport.diagnosis !== null && report.diagnosis === null ? (
             <YearDiagnosisCard report={lastYearReport} yearLabel={`${lastYear}.`} current={false} />
           ) : null}
-          <YearDiagnosisCard key={`diagnosis-${year}`} report={report} yearLabel={`${year}.`} current={isCurrent} />
+          <YearDiagnosisCard key={`diagnosis-${year}`} report={report} yearLabel={`${year}.`} current={isCurrent || year === now.eveningDate.slice(0, 4)} />
         </>
       ) : null}
     </PeriodScreen>

@@ -24,13 +24,16 @@ export type MonthReportState = {
 /**
  * Dijagnoza mjeseca `month` ("YYYY-MM", korak 37): napravi je (ili osvježi) iz lokalnih podataka
  * čim je dostupna. `refresh` se promijeni kad se podaci mjeseca promijene (učitani podaci taba).
+ *
+ * `checkinDay` je dan večernjeg upita (prije 04:00 jučer): dok se upit zadnjeg dana razdoblja još može
+ * ispuniti, razdoblje nije gotovo — inače bi iza ponoći dijagnoza nastala bez svog zadnjeg dana.
  */
-export function useMonthReport(month: string, today: string, refresh: unknown): MonthReportState {
+export function useMonthReport(month: string, checkinDay: string, refresh: unknown): MonthReportState {
   const { t, i18n } = useTranslation();
   const locale = i18n.language === 'en' ? 'en' : 'hr';
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [written, setWritten] = useState<{ base: MonthDiagnosis; diagnosis: MonthDiagnosis | null } | null>(null);
-  const key = `${month}|${today}`;
+  const key = `${month}|${checkinDay}`;
 
   useEffect(() => {
     let active = true;
@@ -38,7 +41,7 @@ export function useMonthReport(month: string, today: string, refresh: unknown): 
     const handle = setTimeout(() => {
       let next: Loaded;
       try {
-        const result = generateMonthReport(getDb(), LOCAL_USER_ID, month, today);
+        const result = generateMonthReport(getDb(), LOCAL_USER_ID, month, checkinDay);
         next = result
           ? { key, status: 'ready', diagnosis: result.diagnosis, seen: result.report.seenAt !== null }
           : { key, status: 'none', diagnosis: null, seen: false };
@@ -52,7 +55,7 @@ export function useMonthReport(month: string, today: string, refresh: unknown): 
       active = false;
       clearTimeout(handle);
     };
-  }, [key, month, today, refresh]);
+  }, [key, month, checkinDay, refresh]);
 
   const markSeen = useCallback(() => {
     const start = `${month}-01`;
@@ -68,7 +71,7 @@ export function useMonthReport(month: string, today: string, refresh: unknown): 
   const current = loaded !== null && loaded.key === key ? loaded : null;
   const base = current?.status === 'ready' ? current.diagnosis : null;
   // Korak 31d: riječi modela samo za svjež mjesec (zadnji dan ili dan poslije) i s oblakom.
-  const wanted = base !== null && base.llm === undefined && isMonthFreshForWriting(base.end, today) && canWriteReport();
+  const wanted = base !== null && base.llm === undefined && isMonthFreshForWriting(base.end, checkinDay) && canWriteReport();
 
   useEffect(() => {
     if (!wanted || base === null) return;

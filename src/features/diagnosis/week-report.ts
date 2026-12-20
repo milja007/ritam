@@ -39,13 +39,16 @@ export type WeekReportState = {
  *
  * Korak 31c: za svjež tjedan (nedjelja ili ponedjeljak poslije) s oblakom dopiše riječi modela;
  * dok se čeka, `writing` je `true`, a lokalna dijagnoza je na ekranu.
+ *
+ * `checkinDay` je dan večernjeg upita (prije 04:00 jučer): dok se upit zadnjeg dana razdoblja još može
+ * ispuniti, razdoblje nije gotovo — inače bi iza ponoći dijagnoza nastala bez svog zadnjeg dana.
  */
-export function useWeekReport(start: string, today: string, refresh: unknown): WeekReportState {
+export function useWeekReport(start: string, checkinDay: string, refresh: unknown): WeekReportState {
   const { t, i18n } = useTranslation();
   const locale = i18n.language === 'en' ? 'en' : 'hr';
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [written, setWritten] = useState<{ base: WeekDiagnosis; diagnosis: WeekDiagnosis | null } | null>(null);
-  const key = `${start}|${today}`;
+  const key = `${start}|${checkinDay}`;
 
   useEffect(() => {
     let active = true;
@@ -53,7 +56,7 @@ export function useWeekReport(start: string, today: string, refresh: unknown): W
     const handle = setTimeout(() => {
       let next: Loaded;
       try {
-        const result = generateWeekReport(getDb(), LOCAL_USER_ID, start, today);
+        const result = generateWeekReport(getDb(), LOCAL_USER_ID, start, checkinDay);
         next = result
           ? {
               key,
@@ -73,7 +76,7 @@ export function useWeekReport(start: string, today: string, refresh: unknown): W
       active = false;
       clearTimeout(handle);
     };
-  }, [key, start, today, refresh]);
+  }, [key, start, checkinDay, refresh]);
 
   const answer = useCallback(
     (accepted: boolean): boolean => {
@@ -102,7 +105,7 @@ export function useWeekReport(start: string, today: string, refresh: unknown): W
 
   const current = loaded !== null && loaded.key === key ? loaded : null;
   const base = current?.status === 'ready' ? current.diagnosis : null;
-  const wanted = base !== null && base.llm === undefined && isWeekFreshForWriting(start, today) && canWriteReport();
+  const wanted = base !== null && base.llm === undefined && isWeekFreshForWriting(start, checkinDay) && canWriteReport();
 
   useEffect(() => {
     if (!wanted || base === null) return;

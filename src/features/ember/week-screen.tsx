@@ -73,7 +73,7 @@ export function WeekScreen() {
   const future = from > now.date;
   const daysLeft = weekDaysLeft(dates, now.date);
   // Dijagnoza se ponovno provjeri kad se podaci taba osvježe (fokus, novi upit, „Gotovo“).
-  const report = useWeekReport(from, now.date, state.data);
+  const report = useWeekReport(from, now.eveningDate, state.data);
 
   const previous = dates.map((date) => addDays(date, -7)).filter((date): date is string => date !== null);
   const average = state.data ? averageScore(dates, state.data.scores) : null;
@@ -264,7 +264,7 @@ export function WeekScreen() {
           />
 
           {future ? null : (
-            <WeekDiagnosisCard report={report} rangeLabel={weekRange(from, to, language)} current={nav.current} />
+            <WeekDiagnosisCard report={report} rangeLabel={weekRange(from, to, language)} current={nav.current || dates.includes(now.eveningDate)} />
           )}
         </>
       ) : null}
