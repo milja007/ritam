@@ -4,6 +4,14 @@ Puni stari dnevnik, premješten iz `docs/PROGRESS.md` radi uštede konteksta. Au
 
 Najnovije na vrhu. Svaka sesija: datum · korak · što je napravljeno · što je sljedeće · problemi/odluke.
 
+## 2026-12-20 · Sesija 09:43 — kraj godine iza ponoći, Iskrslo do kreveta
+- #1: nema otvorenih zahtjeva (#103 čeka pregled), Borninih odgovora ni bug issueja; #83 je Bornin. Expo `latest` i dalje 58.1.4 (pitanje 96).
+- Plan = napravljeno (bez migracije, paketa i native promjena):
+  1. Iza ponoći (do 04:00), dok je upit zadnjeg dana još otvoren, tabovi Tjedan, Mjesec i Godina već su slagali dijagnozu bez tog dana (31. 12. → cijela godina) i slali je modelu → čekaju upit ili 04:00.
+  2. „Kasnije danas“ u „Nešto je iskrslo“ više ne ide iza kreveta (osim ako je korisnik sam nešto stavio kasnije); bez mjesta se nudi sutra.
+  3. Prvi uređaj računa je i drugi sync smatrao prvom prijavom: tada dodana istoimena stalna zabrana se brisala, a nova razina s drugog uređaja ostala bi bez slavlja → prva prijava traje samo do prvog dovršenog pulla.
+- Uočeno, nije mijenjano: bedž „7 dana bez prekršaja“ prekida i dan kad nijedna zabrana ne vrijedi (npr. zabrana samo radnim danom), iako ga niz zabrane preskače. Kopije premještenih aktivnosti od prije 06:43 (slučajni id) ne spajaju se.
+
 ## 2026-12-20 · Sesija 06:43 — premještene aktivnosti bez duplikata
 - #1: Codex odobrio #95–#102; jedan P2 (#100) riješen ovdje; nema Borninih odgovora ni bug issueja; #83 je Bornin. Expo `latest` i dalje 58.1.4 (pitanje 96).
 - Plan = napravljeno (bez migracije, paketa i native promjena):
