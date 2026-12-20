@@ -1,6 +1,6 @@
 import { and, eq, isNull } from 'drizzle-orm';
 
-import { cleanText, movedBlockFields, otherDayOptions } from '@/core/checkin';
+import { cleanText, otherDayOptions } from '@/core/checkin';
 import { scheduleBlockSchema, xpEventSchema, type LocalDate, type ScheduleBlock } from '@/core/domain';
 import { xpForRescheduledWithReason, XP_TABLE } from '@/core/gamification';
 import { isRescheduleChoice, planUnexpected, type UnexpectedChoice, type UnexpectedDuration } from '@/core/schedule';
@@ -10,6 +10,7 @@ import type { RitamDb } from '../db';
 import { scheduleBlocks, xpEvents } from '../schema';
 import { syncBlockTaskXp } from './block-xp';
 import { defaultRepoDeps, type RepoDeps } from './deps';
+import { moveBlockTo } from './moved-block';
 
 export type UnexpectedAnswer = {
   choice: UnexpectedChoice;
@@ -99,14 +100,7 @@ export function applyUnexpected(
             : tomorrow;
         if (target === null) continue;
         save(scheduleBlockSchema.parse({ ...block, status: 'moved', note, updatedAt: now }), true);
-        const copy = scheduleBlockSchema.parse({
-          ...movedBlockFields(block, target),
-          id: deps.newId(),
-          userId,
-          createdAt: now,
-          updatedAt: now,
-        });
-        tx.insert(scheduleBlocks).values(copy).run();
+        moveBlockTo(tx, block, target, now, deps);
         result.moved += 1;
       }
       if (isRescheduleChoice(choice)) rescheduled = true;

@@ -7,7 +7,6 @@ import {
   isEveningDraftComplete,
   isMorningDraftValid,
   morningXpAwards,
-  movedBlockFields,
   resolveLaterDate,
   sumAwards,
   type EveningDraft,
@@ -33,6 +32,7 @@ import type { RitamDb } from '../db';
 import { checkinItems, checkins, ruleLogs, rules, scheduleBlocks, settings, xpEvents } from '../schema';
 import { syncBlockTaskXp } from './block-xp';
 import { defaultRepoDeps, type RepoDeps } from './deps';
+import { followDate, insertMovedBlock, movedBlockId, readBlock } from './moved-block';
 
 export class IncompleteEveningCheckinError extends Error {
   constructor() {
@@ -78,7 +78,8 @@ export type SavedEveningResult = { checkin: Checkin; xpEarned: number };
  * zabrani po danu), statuse blokova, premještene blokove ("kad kasnije?") i XP (`xp_events`).
  * XP zadataka ide preko statusa bloka (`syncBlockTaskXp`) — isti put kao kvačica na timelineu,
  * pa se ne duplicira. Ponovno spremanje istog dana zamjenjuje stavke, zapise i XP tog upita;
- * premješteni blok se ponovo koristi (ili obriše ako više ne treba, dok je još neodrađen).
+ * premješteni blok se ponovo koristi (ili obriše ako više ne treba, dok je još neodrađen), a kopija
+ * koju je korisnik sam obrisao ne vraća se dok ne odabere drugi dan.
  * Odgovori na blokove/zabrane kojih (više) nema se preskaču.
  */
 export function saveEveningCheckin(
@@ -141,7 +142,9 @@ export function saveEveningCheckin(
       : [];
     const oldMovedByBlock = new Map(
       oldItems.flatMap((item) =>
-        item.refId !== null && item.movedBlockId !== null ? [[item.refId, item.movedBlockId] as const] : [],
+        item.refId !== null && item.movedBlockId !== null
+          ? [[item.refId, { id: item.movedBlockId, laterDate: item.laterDate }] as const]
+          : [],
       ),
     );
 
@@ -183,38 +186,25 @@ export function saveEveningCheckin(
       const laterDate = resolveLaterDate(answer, date);
 
       // "Kad kasnije?": premješteni blok (novi, ili onaj iz prošlog spremanja).
-      const oldMovedId = oldMovedByBlock.get(block.id);
-      const oldMovedRow = oldMovedId
-        ? tx
-            .select()
-            .from(scheduleBlocks)
-            .where(and(eq(scheduleBlocks.userId, userId), eq(scheduleBlocks.id, oldMovedId)))
-            .get()
-        : undefined;
-      const oldMoved = oldMovedRow ? scheduleBlockSchema.parse(oldMovedRow) : null;
-      let movedBlockId: string | null = null;
+      const before = oldMovedByBlock.get(block.id);
+      const copyId = before?.id ?? movedBlockId(block.id);
+      const copy = readBlock(tx, userId, copyId);
+      let movedId: string | null = null;
       if (laterDate !== null) {
-        if (oldMoved) {
-          movedBlockId = oldMoved.id;
-          // Još neodrađen premješteni blok prati novi odabrani dan; odrađen ostaje gdje je.
-          if (oldMoved.status === 'planned' && oldMoved.date !== laterDate) {
-            tx.update(scheduleBlocks)
-              .set({ date: laterDate, updatedAt: now })
-              .where(eq(scheduleBlocks.id, oldMoved.id))
-              .run();
-          }
+        if (copy) {
+          movedId = copy.id;
+          followDate(tx, copy, laterDate, now);
+        } else if (before === undefined) {
+          movedId = insertMovedBlock(tx, block, laterDate, copyId, now);
+        } else if (before.laterDate === laterDate) {
+          // Korisnik je kopiju u međuvremenu obrisao — isti odgovor je ne vraća.
+          movedId = before.id;
         } else {
-          const moved = scheduleBlockSchema.parse({
-            ...stamp,
-            id: deps.newId(),
-            ...movedBlockFields(block, laterDate),
-          });
-          tx.insert(scheduleBlocks).values(moved).run();
-          movedBlockId = moved.id;
+          movedId = insertMovedBlock(tx, block, laterDate, deps.newId(), now);
         }
-      } else if (oldMoved && oldMoved.status === 'planned') {
+      } else if (before && copy?.status === 'planned') {
         // Više se ne premješta — ukloni neodrađeni premješteni blok (dirnuti ostaje).
-        tx.delete(scheduleBlocks).where(eq(scheduleBlocks.id, oldMoved.id)).run();
+        tx.delete(scheduleBlocks).where(eq(scheduleBlocks.id, copy.id)).run();
       }
 
       const item = checkinItemSchema.parse({
@@ -227,7 +217,7 @@ export function saveEveningCheckin(
         outcome,
         comment: outcome === 'ok' ? null : cleanText(answer.comment),
         laterDate,
-        movedBlockId,
+        movedBlockId: movedId,
       });
       tx.insert(checkinItems).values(item).run();
 
