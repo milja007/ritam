@@ -58,6 +58,8 @@ export const WEEK_THRESHOLDS: PeriodThresholds = {
 };
 
 const PLAN_STEP = 0.1;
+/** Udio odrađenog plana od kojeg je tjedan za pohvalu (i od kojeg promjena plana „drži“). */
+const PLAN_GOOD_RATE = 0.8;
 /** Trackeri u razdoblju (korak 31c): pohvala kad je barem toliki udio dana s unosom unutar cilja. */
 const CALORIES_PRAISE_RATE = 0.7;
 /** Najmanje dana s unosom da bi se o trackeru išta reklo (jedan dan je dnevna dijagnoza). */
@@ -116,7 +118,7 @@ export const WEEK_LINE_KEYS = [
   'praise.moneyWithin',
   'praise.allDays',
   'praise.showedUp',
-  ...IDEA_AREAS.flatMap((area) => [`followUp.${area}.worked`, `followUp.${area}.notYet`] as const),
+  ...IDEA_AREAS.flatMap((area) => [`followUp.${area}.worked`, `followUp.${area}.held`, `followUp.${area}.notYet`] as const),
   'noticed.bestWorst',
   ...DAY_PARTS.map((part) => `noticed.misses.${part}` as const),
   'noticed.repeated',
@@ -382,7 +384,7 @@ export function periodPraiseLines(
   }
   if (betterWeeks >= 2) praise.push(line('praise.betterWeeks', { count: betterWeeks }));
   if (current.plan.rate !== null && current.plan.total > 0) {
-    if (current.plan.rate >= 0.8) {
+    if (current.plan.rate >= PLAN_GOOD_RATE) {
       praise.push(line('praise.planDone', { done: current.plan.done, total: current.plan.total }));
     } else if (previous && previous.plan.rate !== null && current.plan.rate - previous.plan.rate >= PLAN_STEP - 1e-9) {
       praise.push(
@@ -415,27 +417,37 @@ export function periodPraiseLines(
   return praise.slice(0, MAX_PRAISE);
 }
 
-/** Je li prošlotjedna promjena upalila, po području prijedloga. */
-function followUpWorked(area: IdeaArea, current: PeriodStats, previous: PeriodStats): boolean {
+/** Ishod prihvaćene promjene: bolje nego tjedan prije, i dalje na dobroj razini, ili se još ne vidi. */
+type FollowUp = 'worked' | 'held' | 'notYet';
+
+/**
+ * Je li prošlotjedna promjena upalila, po području prijedloga. Kad više nema što popraviti (npr.
+ * drugi tjedan zaredom bez prekršaja), promjena „drži“ — to nije neuspjeh. `null` kad jedan od
+ * tjedana nema podataka za to područje: tada se ne tvrdi ništa.
+ */
+function followUpOutcome(area: IdeaArea, current: PeriodStats, previous: PeriodStats): FollowUp | null {
+  const outcome = (better: boolean, good: boolean): FollowUp => (better ? 'worked' : good ? 'held' : 'notYet');
   switch (area) {
     case 'checkin':
-      return current.recorded > previous.recorded || current.recorded >= current.length - 1;
+      return outcome(current.recorded > previous.recorded, current.recorded >= current.length - 1);
     case 'rules':
-      return current.rules.broken < previous.rules.broken;
+      if (current.rules.active === 0 || previous.rules.active === 0) return null;
+      return outcome(current.rules.broken < previous.rules.broken, current.rules.broken === 0);
     case 'plan':
-      return (
-        current.plan.rate !== null &&
-        previous.plan.rate !== null &&
-        current.plan.rate - previous.plan.rate >= PLAN_FOLLOW_UP_STEP - 1e-9
+      if (current.plan.rate === null || previous.plan.rate === null) return null;
+      return outcome(
+        current.plan.rate - previous.plan.rate >= PLAN_FOLLOW_UP_STEP - 1e-9,
+        current.plan.rate >= PLAN_GOOD_RATE,
       );
     case 'evening':
-      return current.misses.evening < previous.misses.evening;
+      if (current.plan.total === 0 || previous.plan.total === 0) return null;
+      return outcome(current.misses.evening < previous.misses.evening, current.misses.evening === 0);
     case 'sleep':
-      return (
-        current.sleep !== null &&
-        previous.sleep !== null &&
-        (current.sleep.averageMinutes - previous.sleep.averageMinutes >= SLEEP_FOLLOW_UP_MINUTES ||
-          current.sleep.shortNights < previous.sleep.shortNights)
+      if (current.sleep === null || previous.sleep === null) return null;
+      return outcome(
+        current.sleep.averageMinutes - previous.sleep.averageMinutes >= SLEEP_FOLLOW_UP_MINUTES ||
+          current.sleep.shortNights < previous.sleep.shortNights,
+        current.sleep.shortNights === 0,
       );
   }
 }
@@ -620,10 +632,9 @@ export function buildWeekDiagnosis(
   const usablePrevious = previous !== null && previous.recorded > 0 ? previous : null;
   const trend = weekTrend(current, usablePrevious);
   const carried = carriedIdea(current.start, history);
-  const followUp =
-    carried !== null && usablePrevious !== null
-      ? line(`followUp.${carried.area}.${followUpWorked(carried.area, current, usablePrevious) ? 'worked' : 'notYet'}`)
-      : null;
+  const outcome =
+    carried !== null && usablePrevious !== null ? followUpOutcome(carried.area, current, usablePrevious) : null;
+  const followUp = carried !== null && outcome !== null ? line(`followUp.${carried.area}.${outcome}`) : null;
 
   let idea: WeekLine;
   let suggestion: WeekIdeaKey | null;

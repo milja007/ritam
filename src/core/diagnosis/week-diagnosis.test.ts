@@ -378,13 +378,49 @@ describe('buildWeekDiagnosis', () => {
         PREV_START,
         PREV_END,
       );
-      const current = week(fullWeek(START, { sleep: 400 }));
+      const current = week(fullWeek(START, { kept: 1, sleep: 400 }));
       const followUp = (suggestion: string) =>
         buildWeekDiagnosis(current, previous, { history: [entry(PREV_START, suggestion, true)] }).noticed[0]?.key;
       expect(followUp('ideas.rule')).toBe('followUp.rules.worked');
       expect(followUp('ideas.eveningLighter')).toBe('followUp.evening.worked');
       expect(followUp('ideas.bedEarlier')).toBe('followUp.sleep.worked');
       expect(followUp('ideas.fillCheckin')).toBe('followUp.checkin.worked');
+    });
+
+    it('drugi dobar tjedan zaredom: promjena drži, nije „još se ne vidi“', () => {
+      const good: DayIn = { kept: 1, sleep: 460 };
+      const previous = week(fullWeek(PREV_START, good), PREV_START, PREV_END);
+      const outcome = (current: PeriodStats, suggestion: string) =>
+        buildWeekDiagnosis(current, previous, { history: [entry(PREV_START, suggestion, true)] }).noticed[0]?.key;
+      const same = week(fullWeek(START, good));
+      expect(outcome(same, 'ideas.rule')).toBe('followUp.rules.held');
+      expect(outcome(same, 'ideas.smallerPlan')).toBe('followUp.plan.held');
+      expect(outcome(same, 'ideas.eveningLighter')).toBe('followUp.evening.held');
+      expect(outcome(same, 'ideas.bedEarlier')).toBe('followUp.sleep.held');
+      expect(outcome(same, 'ideas.fillCheckin')).toBe('followUp.checkin.held');
+
+      const slipped = week(
+        fullWeek(START, { done: 2, broken: [{ title: 'Šećer' }], sleep: 330, misses: [{ title: 'A', start: '20:00' }] }).slice(0, 5),
+      );
+      expect(outcome(slipped, 'ideas.rule')).toBe('followUp.rules.notYet');
+      expect(outcome(slipped, 'ideas.smallerPlan')).toBe('followUp.plan.notYet');
+      expect(outcome(slipped, 'ideas.eveningLighter')).toBe('followUp.evening.notYet');
+      expect(outcome(slipped, 'ideas.bedEarlier')).toBe('followUp.sleep.notYet');
+      expect(outcome(slipped, 'ideas.fillCheckin')).toBe('followUp.checkin.notYet');
+    });
+
+    it('bez podataka za područje ne tvrdi ni da je upalila ni da nije', () => {
+      const previous = week(
+        fullWeek(PREV_START, { broken: [{ title: 'Šećer' }], sleep: 330 }),
+        PREV_START,
+        PREV_END,
+      );
+      const current = week(fullWeek(START));
+      for (const suggestion of ['ideas.rule', 'ideas.bedEarlier']) {
+        const diagnosis = buildWeekDiagnosis(current, previous, { history: [entry(PREV_START, suggestion, true)] });
+        expect(diagnosis.noticed.some((item) => item.key.startsWith('followUp.'))).toBe(false);
+        expect(diagnosis.carried).toBe(true);
+      }
     });
   });
 
