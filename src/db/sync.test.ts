@@ -615,6 +615,7 @@ describe('syncOnce', () => {
     it('istoimene zabrane računa na različitim stranicama pulla ostaju obje', async () => {
       const { db, remote } = await setup();
       const first = await oldDevice(remote);
+      await syncOnce(first, remote, ids); // stari uređaj je već povukao svoje zabrane
       const old = deps('old-rules', '2026-12-18T08:00:00.000Z');
       for (let index = 0; index < PULL_PAGE; index += 1) await createRule(first, LOCAL, rule(`Zabrana ${index}`), old);
       await createRule(first, LOCAL, rule('Bez mobitela u krevetu'), old);

@@ -9,7 +9,7 @@ Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu
   2. Kopija „za sutra“ koju korisnik obriše vraćala se čim se upit ponovo spremi (npr. druga ocjena) → ostaje obrisana dok ne odabere drugi dan.
   3. Aktivnost vraćena na planirano pa opet premještena ne udvaja planiranu kopiju.
   4. P2 iz #100: istoimene zabrane računa na različitim stranicama prvog pulla više se ne brišu lokalno.
-- Ostaje: kopije nastale prije ove verzije (slučajni id) ne spajaju se; kad drugi uređaj kasnije u upitu odabere „preskoči“, kopija s prvog ostaje. „Kasnije danas“ u Iskrslom i dalje smije pasti iza kreveta.
+- Ostaje: kopije nastale prije ove verzije (slučajni id) ne spajaju se; kad drugi uređaj kasnije u upitu odabere „preskoči“, kopija s prvog ostaje. Istoimena stalna zabrana dodana na prvom uređaju između prvog i drugog synca uklanja se kao ponovljena (uočeno, nije mijenjano). „Kasnije danas“ u Iskrslom i dalje smije pasti iza kreveta.
 
 ## 2026-11-21 · Borna: migracije i deploy gotovi (chat)
 - Odgovor na 84 i 77 (Borna, chat 2026-11-21): na Macu primijenjeno svih 7 remote migracija (`db push`, dry-run prije i poslije), deployani `plan-day`, `parse-input`, `write-report`; `ANTHROPIC_API_KEY` postoji. Claude provjerio preko Supabase MCP-a (samo čitanje): remote ima 14 migracija do `20261119030000_income`, sve 3 funkcije `ACTIVE`, verzija 2.
