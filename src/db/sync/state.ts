@@ -10,6 +10,8 @@ export const APPLYING_REMOTE = 'applying_remote';
 export const REMOTE_USER = 'remote_user';
 export const TOMBSTONE_CURSOR = 'cursor:tombstones';
 export const LAST_SYNC = 'last_sync';
+/** Prvi pull s računa je dovršen: što stigne poslije je nova promjena, a ne povijest računa. */
+export const FIRST_PULL_DONE = 'first_pull_done';
 export const cursorKey = (table: string) => `cursor:${table}`;
 
 type Tx = Pick<RitamDb, 'run' | 'all' | 'get'>;

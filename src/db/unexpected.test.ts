@@ -3,12 +3,15 @@
  */
 import { describe, expect, it } from '@jest/globals';
 
+import { createDefaultDraft, toSettingsInput } from '@/core/onboarding';
+
 import {
   applyUnexpected,
   createBlock,
   listBlocksForDate,
   listXpEvents,
   setBlockNote,
+  saveSettings,
   setBlockStatus,
 } from './repos';
 import { createTestDb, testDeps } from './testing/test-db';
@@ -26,6 +29,16 @@ async function setup() {
 }
 
 describe('applyUnexpected (Nešto je iskrslo)', () => {
+  it('bez mjesta do kreveta iz postavki aktivnost ide na sutra, ne u noć', async () => {
+    const { db, deps, block } = await setup();
+    await saveSettings(db, USER, { ...toSettingsInput(createDefaultDraft('hr')), wakeTime: '06:00', sleepHours: 8 }, deps);
+    const run = await block('Trčanje', '20:30', '21:30');
+
+    const input = { date: DATE, nowMinutes: at('20:30'), duration: 60 as const, what: '', answers: { [run.id]: { choice: 'laterToday' as const } } };
+    expect(applyUnexpected(db, USER, input, deps)).toMatchObject({ laterToday: 0, moved: 1 });
+    expect((await listBlocksForDate(db, USER, '2026-11-11')).map((row) => row.title)).toEqual(['Trčanje']);
+  });
+
   it('kasnije danas, sutra, drugi dan i preskoči; razlog kao bilješka; XP jednom', async () => {
     const { db, deps, block } = await setup();
     const a = await block('Trčanje', '10:00', '10:30');

@@ -632,6 +632,31 @@ describe('syncOnce', () => {
       expect(remote.rows('rules')).toHaveLength(onServer);
     });
 
+    it('prvi uređaj računa: ono što nastane nakon prvog synca nije povijest ni ponovljeni onboarding', async () => {
+      const { db, remote } = await setup();
+      const own = deps('own', '2026-12-19T08:00:00.000Z');
+      await createRule(db, LOCAL, rule('Bez mobitela u krevetu'), own);
+      await syncOnce(db, remote, ids); // račun je bio prazan
+
+      await createRule(db, LOCAL, rule('Bez mobitela u krevetu'), own);
+      const block = await createBlock(db, LOCAL, blockInput, own);
+      setBlockStatus(db, LOCAL, block.id, 'done', own);
+      const second = await setup();
+      await syncOnce(second.db, remote, ids);
+      const theirs = await createBlock(second.db, LOCAL, blockInput, deps('two', '2026-12-19T09:00:00.000Z'));
+      setBlockStatus(second.db, LOCAL, theirs.id, 'done', deps('two', '2026-12-19T09:00:00.000Z'));
+      await syncOnce(second.db, remote, ids);
+
+      const changes: RemoteChange[] = [];
+      await syncOnce(db, remote, ids, undefined, (change) => void changes.push(change));
+      expect((await listRules(db, LOCAL)).map((item) => item.title)).toEqual([
+        'Bez mobitela u krevetu',
+        'Bez mobitela u krevetu',
+      ]);
+      expect(changes).toContainEqual({ table: 'xp_events', firstPull: false });
+      expect(changes.some((change) => change.firstPull)).toBe(false);
+    });
+
     it('povijest XP-a javlja se kao prvi pull, kasnije promjene ne; i kad prolaz poslije pukne', async () => {
       const { db, remote } = await setup();
       const first = await oldDevice(remote);

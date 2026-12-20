@@ -83,3 +83,13 @@ export function bedtimeOn(settings: SleepSettings, date: string): string | null 
   if (next === null || !Number.isFinite(settings.sleepHours)) return null;
   return shiftClockBy(wakeTimeFor(settings, next), -Math.round(settings.sleepHours * 60));
 }
+
+/**
+ * Kraj dana `date` u minutama od ponoći: krevet te večeri. `null` kad krevet pada iza ponoći (tada dan
+ * traje do ponoći) ili su postavke neispravne.
+ */
+export function bedMinutesOn(settings: SleepSettings, date: string): number | null {
+  const bed = parseClock(bedtimeOn(settings, date) ?? '');
+  const wake = parseClock(wakeTimeFor(settings, date));
+  return bed !== null && wake !== null && bed > wake ? bed : null;
+}

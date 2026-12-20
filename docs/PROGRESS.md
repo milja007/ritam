@@ -2,14 +2,13 @@
 
 Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu u `docs/PROGRESS-ARCHIVE.md` (sesije ga ne čitaju, osim `grep` za konkretan detalj).
 
-## 2026-12-20 · Sesija 06:43 — premještene aktivnosti bez duplikata
-- #1: Codex odobrio #95–#102; jedan P2 (#100) riješen ovdje; nema Borninih odgovora ni bug issueja; #83 je Bornin. Expo `latest` i dalje 58.1.4 (pitanje 96).
+## 2026-12-20 · Sesija 09:43 — kraj godine iza ponoći, Iskrslo do kreveta
+- #1: nema otvorenih zahtjeva (#103 čeka pregled), Borninih odgovora ni bug issueja; #83 je Bornin. Expo `latest` i dalje 58.1.4 (pitanje 96).
 - Plan = napravljeno (bez migracije, paketa i native promjena):
-  1. Ista aktivnost premještena na dva uređaja prije synca ostavljala je dvije kopije → id kopije izveden je iz izvorne aktivnosti (`derivedId`), pa ih sync spoji; zadnja promjena pobjeđuje.
-  2. Kopija „za sutra“ koju korisnik obriše vraćala se čim se upit ponovo spremi (npr. druga ocjena) → ostaje obrisana dok ne odabere drugi dan.
-  3. Aktivnost vraćena na planirano pa opet premještena ne udvaja planiranu kopiju.
-  4. P2 iz #100: istoimene zabrane računa na različitim stranicama prvog pulla više se ne brišu lokalno.
-- Ostaje: kopije nastale prije ove verzije (slučajni id) ne spajaju se; kad drugi uređaj kasnije u upitu odabere „preskoči“, kopija s prvog ostaje. Istoimena stalna zabrana dodana na prvom uređaju između prvog i drugog synca uklanja se kao ponovljena (uočeno, nije mijenjano). „Kasnije danas“ u Iskrslom i dalje smije pasti iza kreveta.
+  1. Iza ponoći (do 04:00), dok je upit zadnjeg dana još otvoren, tabovi Tjedan, Mjesec i Godina već su slagali dijagnozu bez tog dana (31. 12. → cijela godina) i slali je modelu → čekaju upit ili 04:00.
+  2. „Kasnije danas“ u „Nešto je iskrslo“ više ne ide iza kreveta (osim ako je korisnik sam nešto stavio kasnije); bez mjesta se nudi sutra.
+  3. Prvi uređaj računa je i drugi sync smatrao prvom prijavom: tada dodana istoimena stalna zabrana se brisala, a nova razina s drugog uređaja ostala bi bez slavlja → prva prijava traje samo do prvog dovršenog pulla.
+- Uočeno, nije mijenjano: bedž „7 dana bez prekršaja“ prekida i dan kad nijedna zabrana ne vrijedi (npr. zabrana samo radnim danom), iako ga niz zabrane preskače. Kopije premještenih aktivnosti od prije 06:43 (slučajni id) ne spajaju se.
 
 ## 2026-11-21 · Borna: migracije i deploy gotovi (chat)
 - Odgovor na 84 i 77 (Borna, chat 2026-11-21): na Macu primijenjeno svih 7 remote migracija (`db push`, dry-run prije i poslije), deployani `plan-day`, `parse-input`, `write-report`; `ANTHROPIC_API_KEY` postoji. Claude provjerio preko Supabase MCP-a (samo čitanje): remote ima 14 migracija do `20261119030000_income`, sve 3 funkcije `ACTIVE`, verzija 2.
@@ -17,7 +16,7 @@ Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu
 - iOS dev build radi na simulatoru (iPhone 17 Pro): Profil, orb-plamen, rang, teme OK; Zdravlje uključeno. Lokalni `.env` s `EXPO_PUBLIC_FEATURE_AUTH=1` (sync smije biti uključen jer je 84 riješeno).
 - Još na uređaju: magic link, stvarni „Složi mi dan“, san iz Healtha. `expo install --check`: 14 Expo paketa ima noviji SDK 58 patch — zaseban PR.
 
-- Starije sesije (2026-11-28 – 2026-12-19) su u arhivi. `npm audit fix --force` NE pokretati (vraća Expo na SDK 52).
+- Starije sesije (2026-11-28 – 2026-12-20 06:43) su u arhivi. `npm audit fix --force` NE pokretati (vraća Expo na SDK 52).
 
 
 ## Stanje

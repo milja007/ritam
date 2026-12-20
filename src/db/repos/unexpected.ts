@@ -1,13 +1,13 @@
 import { and, eq, isNull } from 'drizzle-orm';
 
 import { cleanText, otherDayOptions } from '@/core/checkin';
-import { scheduleBlockSchema, xpEventSchema, type LocalDate, type ScheduleBlock } from '@/core/domain';
+import { scheduleBlockSchema, settingsSchema, xpEventSchema, type LocalDate, type ScheduleBlock } from '@/core/domain';
 import { xpForRescheduledWithReason, XP_TABLE } from '@/core/gamification';
-import { isRescheduleChoice, planUnexpected, type UnexpectedChoice, type UnexpectedDuration } from '@/core/schedule';
+import { bedMinutesOn, isRescheduleChoice, planUnexpected, type UnexpectedChoice, type UnexpectedDuration } from '@/core/schedule';
 import { addDays } from '@/core/time/local-date';
 
 import type { RitamDb } from '../db';
-import { scheduleBlocks, xpEvents } from '../schema';
+import { scheduleBlocks, settings, xpEvents } from '../schema';
 import { syncBlockTaskXp } from './block-xp';
 import { defaultRepoDeps, type RepoDeps } from './deps';
 import { moveBlockTo } from './moved-block';
@@ -67,7 +67,9 @@ export function applyUnexpected(
       .where(and(eq(scheduleBlocks.userId, userId), eq(scheduleBlocks.date, input.date)))
       .all()
       .map((row) => scheduleBlockSchema.parse(row));
-    const plan = planUnexpected(blocks, input.nowMinutes, input.duration);
+    const settingsRow = tx.select().from(settings).where(eq(settings.userId, userId)).get();
+    const bedMinutes = settingsRow ? bedMinutesOn(settingsSchema.parse(settingsRow), input.date) : null;
+    const plan = planUnexpected(blocks, input.nowMinutes, input.duration, bedMinutes);
     const result: UnexpectedResult = { laterToday: 0, moved: 0, skipped: 0, xp: 0 };
     if (plan === null) return result;
 

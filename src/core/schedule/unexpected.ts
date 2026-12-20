@@ -48,12 +48,14 @@ const isMovable = (block: PlanBlock) => block.kind !== 'sleep' && block.status =
  * Pogođeni blokovi i „kasnije danas“ za svaki: planirani blokovi (osim sna) koji se preklapaju s
  * prozorom, uključujući onaj koji upravo traje. Termini za kasnije danas se dijele redom (prvi
  * pogođeni dobiva prvi slobodan termin), bez preklapanja s ostatkom dana i međusobno, najkasnije
- * do 23:59. Pogođeni blokovi više ne zauzimaju svoje staro vrijeme.
+ * do kreveta (`bedMinutes`), ili do kraja zadnjeg plana tog dana ako ga je korisnik sam stavio iza
+ * kreveta; bez kreveta do 23:59. Pogođeni blokovi više ne zauzimaju svoje staro vrijeme.
  */
 export function planUnexpected<T extends PlanBlock>(
   blocks: readonly T[],
   nowMinutes: number,
   duration: UnexpectedDuration,
+  bedMinutes: number | null = null,
 ): UnexpectedPlan<T> | null {
   const window = unexpectedWindow(nowMinutes, duration);
   if (window === null) return null;
@@ -69,10 +71,17 @@ export function planUnexpected<T extends PlanBlock>(
     .filter(({ block }) => !affectedIds.has(block.id) && !isInactive(block))
     .map(({ range }) => range);
 
+  const latest =
+    bedMinutes === null
+      ? LAST_MINUTE
+      : ranged
+          .filter(({ block }) => block.kind !== 'sleep' && !isInactive(block))
+          .reduce((end, { range }) => Math.max(end, Math.min(range.end, LAST_MINUTE)), Math.min(bedMinutes, LAST_MINUTE));
+
   const result: AffectedBlock<T>[] = [];
   for (const { block, range } of affected) {
     const length = range.end - range.start;
-    const start = firstFree(busy, window.end, length);
+    const start = firstFree(busy, window.end, length, latest);
     if (start === null) {
       result.push({ block, laterToday: null });
       continue;
@@ -87,8 +96,13 @@ export function planUnexpected<T extends PlanBlock>(
   return { window, affected: result };
 }
 
-/** Najraniji početak ≥ `from` za `length` minuta bez preklapanja sa `busy`, s krajem ≤ 23:59. */
-function firstFree(busy: readonly { start: number; end: number }[], from: number, length: number): number | null {
+/** Najraniji početak ≥ `from` za `length` minuta bez preklapanja sa `busy`, s krajem ≤ `latest`. */
+function firstFree(
+  busy: readonly { start: number; end: number }[],
+  from: number,
+  length: number,
+  latest: number,
+): number | null {
   if (length <= 0) return null;
   const sorted = [...busy].sort((a, b) => a.start - b.start);
   let candidate = from;
@@ -97,7 +111,7 @@ function firstFree(busy: readonly { start: number; end: number }[], from: number
     if (range.start >= candidate + length) break;
     candidate = range.end;
   }
-  return candidate + length <= LAST_MINUTE ? candidate : null;
+  return candidate + length <= latest ? candidate : null;
 }
 
 /** Zadani izbor za pogođeni blok: kasnije danas ako ima termin, inače sutra. */

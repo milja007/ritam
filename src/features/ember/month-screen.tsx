@@ -72,7 +72,7 @@ export function MonthScreen() {
   const best = scores ? strongestDay(dates, scores) : null;
   // Žar dana s rezultatom otvara dijagnozu tog dana (arhiva dijagnoza, korak 37c).
   const [diagnosisFor, setDiagnosisFor] = useState<string | null>(null);
-  const report = useMonthReport(month, now.date, state.data);
+  const report = useMonthReport(month, now.eveningDate, state.data);
 
   return (
     <PeriodScreen
@@ -250,7 +250,7 @@ export function MonthScreen() {
             <MonthDiagnosisCard
               report={report}
               monthLabel={monthTitle(month, language)}
-              current={header.kind === 'current'}
+              current={header.kind === 'current' || month === now.eveningDate.slice(0, 7)}
             />
           )}
         </>

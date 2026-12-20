@@ -4,6 +4,15 @@ Puni stari dnevnik, premješten iz `docs/PROGRESS.md` radi uštede konteksta. Au
 
 Najnovije na vrhu. Svaka sesija: datum · korak · što je napravljeno · što je sljedeće · problemi/odluke.
 
+## 2026-12-20 · Sesija 06:43 — premještene aktivnosti bez duplikata
+- #1: Codex odobrio #95–#102; jedan P2 (#100) riješen ovdje; nema Borninih odgovora ni bug issueja; #83 je Bornin. Expo `latest` i dalje 58.1.4 (pitanje 96).
+- Plan = napravljeno (bez migracije, paketa i native promjena):
+  1. Ista aktivnost premještena na dva uređaja prije synca ostavljala je dvije kopije → id kopije izveden je iz izvorne aktivnosti (`derivedId`), pa ih sync spoji; zadnja promjena pobjeđuje.
+  2. Kopija „za sutra“ koju korisnik obriše vraćala se čim se upit ponovo spremi (npr. druga ocjena) → ostaje obrisana dok ne odabere drugi dan.
+  3. Aktivnost vraćena na planirano pa opet premještena ne udvaja planiranu kopiju.
+  4. P2 iz #100: istoimene zabrane računa na različitim stranicama prvog pulla više se ne brišu lokalno.
+- Ostaje: kopije nastale prije ove verzije (slučajni id) ne spajaju se; kad drugi uređaj kasnije u upitu odabere „preskoči“, kopija s prvog ostaje. Istoimena stalna zabrana dodana na prvom uređaju između prvog i drugog synca uklanja se kao ponovljena (uočeno, nije mijenjano). „Kasnije danas“ u Iskrslom i dalje smije pasti iza kreveta.
+
 ## 2026-12-20 · Sesija 00:43 — sve što prelazi ponoć
 - #1: nema novih Codexovih zahtjeva (#95–#101 čekaju pregled), Borninih odgovora ni bug issueja; #83 je Bornin. Expo `latest` i dalje 58.1.4 (pitanje 96).
 - Plan = napravljeno (PR #102, bez migracije, paketa i native promjena):
