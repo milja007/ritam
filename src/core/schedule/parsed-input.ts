@@ -9,6 +9,7 @@ import type { BlockDraft } from './block-draft';
 import type { ParsedBlock } from './edge-types';
 import { MAX_ENTRY_MINUTES, MIN_ENTRY_MINUTES, parsePlanEntry, type DayPart, type PlanEntry } from './plan-entry';
 import type { PlanItem } from './plan-proposal';
+import { normalizeSpoken } from './spoken-time';
 import { entryDraft } from './tomorrow';
 
 type Occupied = Pick<ScheduleBlock, 'start' | 'end' | 'kind'>;
@@ -141,5 +142,6 @@ const JOINERS = /(?:^|\s)(?:i|pa|onda|zatim|poslije toga|and|then|after that)(?=
 export function wantsSmartParse(text: string): boolean {
   const trimmed = text.trim();
   if (trimmed.length === 0) return false;
-  return splitEntries(trimmed).length > 1 || JOINERS.test(trimmed) || trimmed.length > 60;
+  // "1 h i 30 min" i "u 9 i 30" nisu dvije aktivnosti.
+  return splitEntries(trimmed).length > 1 || JOINERS.test(normalizeSpoken(trimmed)) || trimmed.length > 60;
 }

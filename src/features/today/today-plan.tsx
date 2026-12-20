@@ -16,6 +16,7 @@ import {
   ideaDraft,
   isTodayPlanValid,
   occupiedSlots,
+  parsePlanEntry,
   rankIdeas,
   startsInPast,
   todayPlanStart,
@@ -91,7 +92,8 @@ export function TodayPlan({ date, nowMinutes, existing, onSaved, onClose }: Toda
   }
 
   function addTyped() {
-    if (typed.trim().length === 0) return;
+    // Samo vrijeme bez naziva („18-19“) ostaje u polju; „nema mjesta“ tu ne bi bilo točno.
+    if (parsePlanEntry(typed) === null) return;
     if (add(typedTodayDraft(typed, occupied, nowMinutes))) setTyped('');
   }
 
