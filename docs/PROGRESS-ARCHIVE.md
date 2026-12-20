@@ -4,6 +4,14 @@ Puni stari dnevnik, premješten iz `docs/PROGRESS.md` radi uštede konteksta. Au
 
 Najnovije na vrhu. Svaka sesija: datum · korak · što je napravljeno · što je sljedeće · problemi/odluke.
 
+## 2026-12-20 · Sesija 15:43 — promjena u Profilu ne prepisuje postavke računa
+- #1: nema otvorenih zahtjeva (#103–#105 čekaju pregled), Borninih odgovora ni bug issueja; #83 je Bornin. Expo `latest` i dalje 58.1.4 (pitanje 96).
+- Plan = napravljeno (bez migracije, paketa i native promjena):
+  1. Svaka promjena u Profilu spremala je cijelu kopiju postavki iz memorije. Dok je sync još povlačio povijest (prva prijava), jedan dodir vratio je stare vrijednosti preko povučenih i poslao ih na sve uređaje → mijenja se samo to polje nad stanjem u bazi (`patchSettings`), a povučene postavke prikažu se odmah.
+  2. Polja trackera na Profilu nakon synca su držala stari tekst i nudila „Spremi“ → prate spremljenu vrijednost (`useStoredField`).
+  3. Stanje novca u minusu nije se moglo upisati (tipkovnica bez minusa); iznos kako ga app prikazuje („1.250,00“) bio je odbijen, a „6.5“ kcal čitalo se kao 65.
+- Ostaje: postavke koje su tako već prepisane ne mogu se vratiti; isto polje promijenjeno na dva uređaja i dalje rješava zadnja promjena cijelog retka.
+
 ## 2026-12-20 · Sesija 12:43 — tjedna dijagnoza: promjena koja se drži, pošten rekord
 - #1: nema otvorenih zahtjeva (#103 i #104 čekaju pregled), Borninih odgovora ni bug issueja; #83 je Bornin. Expo `latest` i dalje 58.1.4 (pitanje 96).
 - Plan = napravljeno (bez migracije, paketa i native promjena):

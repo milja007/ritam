@@ -4,6 +4,7 @@
  * Čista logika: bez React importa.
  */
 import { formatClock, MINUTES_PER_DAY, parseClock } from '../time/clock';
+import { normalizeSpoken, PART_PATTERNS, spokenShift } from './spoken-time';
 
 const clock = (minutes: number): string => formatClock(minutes) ?? '00:00';
 
@@ -21,19 +22,45 @@ const TIME_WORDS = String.raw`(\d{1,2})(?:[:.](\d{2}))?\s*(?:([ap])\.?m\.?|h|sat
 const END = String.raw`(?=\s|[,;]|$)`;
 const TO = String.raw`\s*(?:-|do\s|to\s|until\s)\s*`;
 /**
- * "od 18 sati do 19 sati"; bez "od": "9-11", "18.00–19.30", "3-5pm". Riječ "sata" uz prvi broj vrijedi
- * samo uz "od" — "Učenje 2 sata do 18" je trajanje, ne raspon.
+ * "od 18 sati do 19 sati", "u 8 do 10"; bez prijedloga: "9-11", "18.00–19.30", "3-5pm". Riječ "sata" uz
+ * prvi broj vrijedi samo uz prijedlog — "Učenje 2 sata do 18" je trajanje, ne raspon.
  */
 const RANGES = [
-  new RegExp(String.raw`(?:^|\s)(?:od|from)\s+${TIME_WORDS}${TO}${TIME_WORDS}${END}`, 'iu'),
+  new RegExp(String.raw`(?:^|\s)(?:od|from|u|at)\s+${TIME_WORDS}${TO}${TIME_WORDS}${END}`, 'iu'),
   new RegExp(String.raw`(?:^|\s)${TIME}${TO}${TIME_WORDS}${END}`, 'iu'),
 ];
 /** "u 15", "u 15 sati", "at 9:30", "@ 18h", ili samostalno "18:00", "7pm". */
 const SINGLES = [
   new RegExp(String.raw`(?:^|\s)(?:u|at|@)\s*${TIME_WORDS}${END}`, 'iu'),
+  // "od 17", "oko 15" samo na kraju unosa — "Ispit od 5 zadataka" nije vrijeme.
+  new RegExp(
+    String.raw`(?:^|\s)(?:od|from|oko|around)\s+(\d{1,2})()\s*(?:([ap])\.?m\.?)?(?=\s*(?:[,;]|$)|\s+(?:${Object.values(PART_PATTERNS).join('|')})${END})`,
+    'iu',
+  ),
+  // Od 13 naviše broj sati je vrijeme ("od 19 h"); "Film od 2 sata" je trajanje.
+  new RegExp(String.raw`(?:^|\s)(?:od|oko)\s+(1[3-9]|2[0-3])()\s*(?:([ap])\.?m\.?|h|sati|sata|sat)${END}`, 'iu'),
+  new RegExp(String.raw`(?:^|\s)(?:od|from|oko|around)\s+(\d{1,2})[:.](\d{2})\s*(?:([ap])\.?m\.?|h)?${END}`, 'iu'),
   new RegExp(String.raw`(?:^|\s)(\d{1,2})[:.](\d{2})\s*(?:([ap])\.?m\.?|h)?${END}`, 'iu'),
   new RegExp(String.raw`(?:^|\s)(\d{1,2})()\s*([ap])\.?m\.?${END}`, 'iu'),
 ];
+
+/** "Predaj seminar do 18:00", "before 6pm": rok, ne početak — ostaje u nazivu. */
+const DEADLINE_BEFORE = /(?:^|\s)(?:do|prije|until|till|by|before)\s*$/iu;
+
+/** Raspon golih brojeva uz ove riječi je količina ("5-6 km", "Poglavlja 3-5"), ne sati. */
+const BARE_RANGE = /^\s*(?:(?:od|from)\s+)?\d{1,2}\s*(?:-|do|to|until)\s*\d{1,2}$/iu;
+const COUNTED_AFTER = new RegExp(
+  String.raw`^\s*(?:km|kg|dag|g|m|l|dl|ml|x|puta|put|str|stranica|stranice|strana|strane|ponavljanja|serija|serije|komada|kom|zadataka|zadatka|poglavlja|osoba|osobe|ljudi|dana|tjedna|tjedana|mjeseci|mjeseca|godina|eura|eur|€|kuna|pages|reps|sets|times|people|days|weeks|months|chapters|miles|euros|items)\.?${END}`,
+  'iu',
+);
+const COUNTED_BEFORE = /(?:^|\s)(?:poglavlje|poglavlja|stranice|stranica|str\.?|epizode|chapters?|pages?|pp\.?|episodes)\s*$/iu;
+
+function isCount(text: string, match: RegExpExecArray): boolean {
+  return (
+    BARE_RANGE.test(match[0]) &&
+    (COUNTED_AFTER.test(text.slice(match.index + match[0].length)) || COUNTED_BEFORE.test(text.slice(0, match.index)))
+  );
+}
 
 /** Minute od ponoći; uz `meridiem` ("a"/"p") sat je 1–12. */
 function toMinutes(hours: string | undefined, minutes: string | undefined, meridiem?: string): number | null {
@@ -77,7 +104,7 @@ export function parseTypedEntry(text: string): TypedEntry | null {
   for (const pattern of RANGES) {
     const match = pattern.exec(normalized);
     const range = match === null ? null : rangeOf(match);
-    if (match === null || range === null) continue;
+    if (match === null || range === null || isCount(normalized, match)) continue;
     const title = cleanTitle(normalized.replace(match[0], ' '));
     return title ? { title, start: clock(range.start), end: clock(range.end) } : null;
   }
@@ -85,7 +112,7 @@ export function parseTypedEntry(text: string): TypedEntry | null {
   for (const pattern of SINGLES) {
     const match = pattern.exec(normalized);
     const start = match === null ? null : toMinutes(match[1], match[2], match[3]);
-    if (match === null || start === null) continue;
+    if (match === null || start === null || DEADLINE_BEFORE.test(normalized.slice(0, match.index))) continue;
     const title = cleanTitle(normalized.replace(match[0], ' '));
     return title ? { title, start: clock(start), end: null } : null;
   }
@@ -110,9 +137,9 @@ export const DAY_PART_START: Record<DayPart, number> = {
 export const MIN_ENTRY_MINUTES = 5;
 export const MAX_ENTRY_MINUTES = 12 * 60;
 
-/** "45 min", "45min", "1h", "1,5 h", "2 sata", "90 minuta", "1 hour". */
+/** "45 min", "45min", "1h", "1,5 h", "2 sata", "90 minuta", "1 hour"; i s prijedlogom: "for 45 min", "od 2 sata". */
 const DURATION = new RegExp(
-  String.raw`(?:^|\s)(\d{1,3}(?:[.,]\d{1,2})?)\s*(min|mins|minuta|minute|minutes|h|sat|sata|sati|hr|hrs|hour|hours)\.?(?=\s|[,;]|$)`,
+  String.raw`(?:^|\s)(?:(?:for|na|od|oko|about|around)\s+)*(\d{1,3}(?:[.,]\d{1,2})?)\s*(min|mins|minuta|minute|minutes|h|sat|sata|sati|hr|hrs|hour|hours)\.?(?=\s|[,;]|$)`,
   'iu',
 );
 
@@ -125,26 +152,14 @@ function upperDuration(text: string): string {
   return text.replace(/[–—]/g, '-').replace(MINUTES_RANGE, '$1$2').replace(HOURS_RANGE, '$1$2');
 }
 
-const NOON = 12 * 60;
-
-/** Sat od 1 do 11 uz doba dana čita se kako se i kaže: "u 4 popodne" = 16:00, "u 7 navečer" = 19:00. */
-function spokenShift(start: string | null, part: DayPart | null): number {
-  const minutes = start === null ? null : parseClock(start);
-  if (minutes === null || minutes >= NOON) return 0;
-  if (part === 'afternoon' && minutes >= 60 && minutes < 7 * 60) return NOON;
-  return part === 'evening' && minutes >= 4 * 60 ? NOON : 0;
-}
-
 function shiftTime(end: string | null, shift: number): string | null {
   const minutes = end === null ? null : parseClock(end);
   return minutes === null ? null : clock(Math.min(minutes + shift, MINUTES_PER_DAY - 1));
 }
 
-const PART_WORDS: readonly [DayPart, RegExp][] = [
-  ['morning', /(?:^|\s)(?:ujutro|ujutru|jutros|in the morning|morning)(?=\s|[,;]|$)/iu],
-  ['afternoon', /(?:^|\s)(?:poslijepodne|popodne|poslije podne|in the afternoon|afternoon)(?=\s|[,;]|$)/iu],
-  ['evening', /(?:^|\s)(?:navečer|navecer|uvečer|uvecer|večeras|veceras|in the evening|evening|tonight)(?=\s|[,;]|$)/iu],
-];
+const PART_WORDS = DAY_PARTS.map(
+  (part) => [part, new RegExp(String.raw`(?:^|\s)(?:${PART_PATTERNS[part]})${END}`, 'iu')] as const,
+);
 
 export type PlanEntry = TypedEntry & {
   /** Trajanje u minutama ako je navedeno ("45 min"), inače `null`. */
@@ -159,7 +174,7 @@ export type PlanEntry = TypedEntry & {
  * zatim se iz ostatka naziva miču trajanje i doba dana. Prazan naziv → `null`.
  */
 export function parsePlanEntry(text: string): PlanEntry | null {
-  const base = parseTypedEntry(upperDuration(text));
+  const base = parseTypedEntry(upperDuration(normalizeSpoken(text)));
   if (!base) return null;
   let title = base.title;
   let minutes: number | null = null;
@@ -183,7 +198,8 @@ export function parsePlanEntry(text: string): PlanEntry | null {
     }
   }
   // Unos samo od trajanja/doba dana ("45 min") ostaje kakav je — naziv ne smije biti prazan.
-  if (title.length === 0) return { ...base, minutes: null, part: null };
+  // Samo vrijeme ("u 4 popodne") ne kaže što se radi.
+  if (title.length === 0) return base.start === null ? { ...base, minutes: null, part: null } : null;
   const shift = spokenShift(base.start, part);
   return { title, start: shiftTime(base.start, shift), end: shiftTime(base.end, shift), minutes, part };
 }

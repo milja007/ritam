@@ -133,6 +133,8 @@ describe('wantsSmartParse', () => {
   it('kratak jednostavan unos ide lokalno', () => {
     expect(wantsSmartParse('Trening 18-19')).toBe(false);
     expect(wantsSmartParse('Kemija 1,5 h poslijepodne')).toBe(false);
+    expect(wantsSmartParse('Kemija 1 h i 30 min')).toBe(false);
+    expect(wantsSmartParse('Sastanak u 9 i 30')).toBe(false);
     expect(wantsSmartParse('  ')).toBe(false);
   });
 
