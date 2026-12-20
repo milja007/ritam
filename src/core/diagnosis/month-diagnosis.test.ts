@@ -200,6 +200,12 @@ describe('buildMonthDiagnosis', () => {
     expect(diagnosis.progress.find((row) => row.metric === 'average')).toMatchObject({ value: 75, previous: 55, change: 'up' });
   });
 
+  it('par sjajnih dana nije rekordni mjesec', () => {
+    const now = days(MONTH, 1, 5, () => ({ score: 95 }));
+    const diagnosis = buildMonthDiagnosis(stats(MONTH, now), null, now, { previousBest: 60 });
+    expect(diagnosis.praise.map((line) => line.key)).not.toContain('praise.record');
+  });
+
   it('najviše dvije ideje, najvažnija prva; „zadrži ritam“ samo kad nema druge', () => {
     const input = days(MONTH, 1, 30, (d) => ({
       done: 1,

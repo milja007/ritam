@@ -260,7 +260,7 @@ export function buildYearDiagnosis(
     trend,
     summary,
     progress: periodProgressRows(current, usablePrevious, trend, null),
-    praise: toYearLines(periodPraiseLines(current, usablePrevious, trend, 0, previousBest)),
+    praise: toYearLines(periodPraiseLines(current, usablePrevious, trend, 0, previousBest, YEAR_THRESHOLDS)),
     noticed,
     problems: toYearLines(periodProblemLines(current, usablePrevious, trend, YEAR_THRESHOLDS)),
     ideas,

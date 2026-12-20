@@ -683,22 +683,27 @@
         "followUp": {
           "checkin": {
             "worked": "Prošlotjedna promjena (večernji upit svaki dan) je upalila: zapisano je više dana.",
+            "held": "Promjena (večernji upit svaki dan) drži: zapisan je gotovo cijeli tjedan.",
             "notYet": "Prošlotjedna promjena (večernji upit svaki dan) još nije sjela. Daj joj još tjedan."
           },
           "rules": {
             "worked": "Prošlotjedna promjena oko zabrana je upalila: manje prekršaja nego tjedan prije.",
+            "held": "Promjena oko zabrana drži: ni ovaj tjedan nema prekršaja.",
             "notYet": "Prošlotjedna promjena oko zabrana još se ne vidi u brojkama. Daj joj još tjedan."
           },
           "plan": {
             "worked": "Prošlotjedna promjena plana je upalila: odrađen je veći dio plana nego tjedan prije.",
+            "held": "Promjena plana drži: i ovaj je tjedan odrađena velika većina plana.",
             "notYet": "Prošlotjedna promjena plana još se ne vidi u brojkama. Daj joj još tjedan."
           },
           "evening": {
             "worked": "Prošlotjedna promjena za večeri je upalila: manje večernjih propusta.",
+            "held": "Promjena za večeri drži: ni ovaj tjedan nema večernjih propusta.",
             "notYet": "Prošlotjedna promjena za večeri još se ne vidi u brojkama. Daj joj još tjedan."
           },
           "sleep": {
             "worked": "Prošlotjedna promjena sna je upalila: spavaš dulje ili imaš manje kratkih noći.",
+            "held": "Promjena sna drži: ni ovaj tjedan nema kratkih noći.",
             "notYet": "Prošlotjedna promjena sna još se ne vidi u brojkama. Daj joj još tjedan."
           }
         },
