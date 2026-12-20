@@ -375,9 +375,12 @@ export function periodPraiseLines(
   trend: Trend,
   betterWeeks: number,
   previousBest: number | null,
+  thresholds: PeriodThresholds = WEEK_THRESHOLDS,
 ): WeekLine[] {
   const praise: WeekLine[] = [];
-  if (current.average !== null && previousBest !== null && current.average > previousBest) {
+  // Rekord vrijedi uz isti prag dana koji moraju imati i ranija razdoblja s kojima se uspoređuje.
+  const comparable = current.recorded >= thresholds.minDays;
+  if (comparable && current.average !== null && previousBest !== null && current.average > previousBest) {
     praise.push(line('praise.record', { average: current.average }));
   } else if (trend === 'better' && current.average !== null && previous?.average != null) {
     praise.push(line('praise.better', { diff: current.average - previous.average }));

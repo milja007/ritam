@@ -276,7 +276,7 @@ export function buildMonthDiagnosis(
     trend,
     summary,
     progress: periodProgressRows(current, usablePrevious, trend, null),
-    praise: toMonthLines(periodPraiseLines(current, usablePrevious, trend, 0, previousBest)),
+    praise: toMonthLines(periodPraiseLines(current, usablePrevious, trend, 0, previousBest, MONTH_THRESHOLDS)),
     noticed,
     problems: toMonthLines(periodProblemLines(current, usablePrevious, trend, MONTH_THRESHOLDS)),
     ideas,

@@ -213,6 +213,16 @@ describe('buildWeekDiagnosis', () => {
     expect(diagnosis.betterWeeks).toBe(3);
   });
 
+  it('rekord tjedna traži dovoljno zaključenih dana: jedan sjajan dan nije rekordni tjedan', () => {
+    const praise = (count: number) =>
+      buildWeekDiagnosis(week(fullWeek(START, { score: 95 }).slice(0, count)), null, { previousBest: 80 }).praise.map(
+        (line) => line.key,
+      );
+    expect(praise(1)).not.toContain('praise.record');
+    expect(praise(3)).not.toContain('praise.record');
+    expect(praise(4)).toContain('praise.record');
+  });
+
   it('napredak: redci s vrijednostima i smjerom', () => {
     const previous = week(fullWeek(PREV_START, { score: 60, done: 2, total: 4, sleep: 400, rating: 3 }), PREV_START, PREV_END);
     const diagnosis = buildWeekDiagnosis(
