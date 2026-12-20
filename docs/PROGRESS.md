@@ -3,11 +3,12 @@
 Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu u `docs/PROGRESS-ARCHIVE.md` (sesije ga ne čitaju, osim `grep` za konkretan detalj).
 
 ## 2026-12-20 · Sesija 06:43 — premještene aktivnosti bez duplikata
-- #1: nema novih Codexovih zahtjeva (#95–#102 čekaju pregled), Borninih odgovora ni bug issueja; #83 je Bornin. Expo `latest` i dalje 58.1.4 (pitanje 96).
+- #1: Codex odobrio #95–#102; jedan P2 (#100) riješen ovdje; nema Borninih odgovora ni bug issueja; #83 je Bornin. Expo `latest` i dalje 58.1.4 (pitanje 96).
 - Plan = napravljeno (bez migracije, paketa i native promjena):
   1. Ista aktivnost premještena na dva uređaja prije synca ostavljala je dvije kopije → id kopije izveden je iz izvorne aktivnosti (`derivedId`), pa ih sync spoji; zadnja promjena pobjeđuje.
   2. Kopija „za sutra“ koju korisnik obriše vraćala se čim se upit ponovo spremi (npr. druga ocjena) → ostaje obrisana dok ne odabere drugi dan.
   3. Aktivnost vraćena na planirano pa opet premještena ne udvaja planiranu kopiju.
+  4. P2 iz #100: istoimene zabrane računa na različitim stranicama prvog pulla više se ne brišu lokalno.
 - Ostaje: kopije nastale prije ove verzije (slučajni id) ne spajaju se; kad drugi uređaj kasnije u upitu odabere „preskoči“, kopija s prvog ostaje. „Kasnije danas“ u Iskrslom i dalje smije pasti iza kreveta.
 
 ## 2026-11-21 · Borna: migracije i deploy gotovi (chat)

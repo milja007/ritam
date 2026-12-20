@@ -237,9 +237,9 @@ const normalTitle = (title: string) => title.trim().replace(/\s+/g, ' ').toLocal
 /**
  * Prva prijava: stalna zabrana koju je korisnik u onboardingu novog uređaja ponovno upisao, a račun
  * je već ima (isti naziv), uklanja se lokalno dok još nema zapisa. Na poslužitelju nikad nije bila.
+ * `accountIds` su sve zabrane računa dosad povučene u ovom pullu (sve stranice) — one se ne diraju.
  */
-function dropRepeatedRules(db: RitamDb, remoteRows: readonly Row[], localUserId: string): number {
-  const accountIds = new Set(remoteRows.map((row) => String(row.id)));
+function dropRepeatedRules(db: RitamDb, accountIds: ReadonlySet<string>, localUserId: string): number {
   return db.transaction((tx) => {
     const standing = tx
       .select({ id: schema.rules.id, title: schema.rules.title })
@@ -290,11 +290,15 @@ export async function pull(
     const firstPull = cursor === null;
     // Nakon prvog retka bez roditelja spremljeni kursor stoji ispred njega; čitanje ide dalje.
     let held = false;
+    const pulledIds = new Set<string>();
     for (;;) {
       const rows = await remote.fetchChanged(table, cursor, PULL_PAGE);
       if (rows.length === 0) break;
       const { applied, skipped, firstOrphan } = applyRemoteRows(db, table, rows, localUserId, { firstPull });
-      if (firstPull && table === 'rules') result.removedLocally += dropRepeatedRules(db, rows, localUserId);
+      if (firstPull && table === 'rules') {
+        for (const row of rows) pulledIds.add(String(row.id));
+        result.removedLocally += dropRepeatedRules(db, pulledIds, localUserId);
+      }
       if (applied > 0) onChange({ table, firstPull });
       result.applied += applied;
       result.skipped += skipped;

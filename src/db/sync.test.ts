@@ -612,6 +612,24 @@ describe('syncOnce', () => {
       expect(remote.rows('rules')).toHaveLength(3);
     });
 
+    it('istoimene zabrane računa na različitim stranicama pulla ostaju obje', async () => {
+      const { db, remote } = await setup();
+      const first = await oldDevice(remote);
+      const old = deps('old-rules', '2026-12-18T08:00:00.000Z');
+      for (let index = 0; index < PULL_PAGE; index += 1) await createRule(first, LOCAL, rule(`Zabrana ${index}`), old);
+      await createRule(first, LOCAL, rule('Bez mobitela u krevetu'), old);
+      await syncOnce(first, remote, ids);
+      const onServer = remote.rows('rules').length;
+      expect(onServer).toBeGreaterThan(PULL_PAGE);
+
+      await createRule(db, LOCAL, rule('Bez mobitela u krevetu'), deps('new', '2026-12-19T08:00:00.000Z'));
+      await syncOnce(db, remote, ids);
+      const same = (await listRules(db, LOCAL)).filter((item) => item.title === 'Bez mobitela u krevetu');
+      expect(same).toHaveLength(2);
+      expect(same.every((item) => !item.id.startsWith('new'))).toBe(true);
+      expect(remote.rows('rules')).toHaveLength(onServer);
+    });
+
     it('povijest XP-a javlja se kao prvi pull, kasnije promjene ne; i kad prolaz poslije pukne', async () => {
       const { db, remote } = await setup();
       const first = await oldDevice(remote);
