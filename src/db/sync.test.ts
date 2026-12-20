@@ -618,6 +618,7 @@ describe('syncOnce', () => {
       await syncOnce(first, remote, ids); // stari uređaj je već povukao svoje zabrane
       const old = deps('old-rules', '2026-12-18T08:00:00.000Z');
       for (let index = 0; index < PULL_PAGE; index += 1) await createRule(first, LOCAL, rule(`Zabrana ${index}`), old);
+      await syncOnce(first, remote, ids); // istoimena ide zadnja, na drugu stranicu
       await createRule(first, LOCAL, rule('Bez mobitela u krevetu'), old);
       await syncOnce(first, remote, ids);
       const onServer = remote.rows('rules').length;
