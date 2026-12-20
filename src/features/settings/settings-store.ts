@@ -4,7 +4,7 @@ import type { Settings } from '@/core/domain';
 import { type ColorThemeId, resolveAccountColorTheme } from '@/core/theme';
 import { LOCAL_USER_ID } from '@/core/user/local-user';
 import { getDb } from '@/db/open';
-import { getSettings, saveSettings, type SettingsInput } from '@/db/repos';
+import { getSettings, patchSettings, type SettingsInput } from '@/db/repos';
 import { syncNotificationsNow } from '@/features/notifications';
 import { setLanguagePreference } from '@/i18n';
 import { getColorTheme, setColorTheme, setPhaseAnchor } from '@/ui/theme';
@@ -57,12 +57,13 @@ export async function loadSettings(): Promise<Settings | null> {
   }
 }
 
-/** Spremi promjenu postavki (validira se Zodom) i primijeni je. Greška ide pozivatelju. */
+/**
+ * Spremi promjenu postavki (validira se Zodom) i primijeni je. Mijenja samo polja iz `patch`, nad
+ * stanjem u bazi: postavke koje je sync upravo povukao s računa ostaju. Greška ide pozivatelju.
+ */
 export async function updateSettings(patch: Partial<SettingsInput>): Promise<Settings> {
-  const current = state.settings ?? (await getSettings(getDb(), LOCAL_USER_ID));
-  if (current === null) throw new Error('Settings do not exist yet');
-  const { id: _id, userId: _userId, createdAt: _createdAt, updatedAt: _updatedAt, ...input } = current;
-  const saved = await saveSettings(getDb(), LOCAL_USER_ID, { ...input, ...patch });
+  const saved = patchSettings(getDb(), LOCAL_USER_ID, patch);
+  if (saved === null) throw new Error('Settings do not exist yet');
   publish({ status: 'ready', settings: saved });
   void syncNotificationsNow();
   return saved;

@@ -33,6 +33,7 @@ import {
   getReport,
   getSettings,
   markReportSeen,
+  patchSettings,
   saveSettings,
   updateBlock,
   type SettingsInput,
@@ -578,6 +579,22 @@ describe('syncOnce', () => {
       await syncOnce(db, remote, ids);
       await syncOnce(first, remote, ids);
       expect((await getSettings(first, LOCAL))?.calorieGoal).toBe(1900);
+    });
+
+    it('promjena u Profilu dok se povijest još povlači ne prepisuje ostale postavke računa', async () => {
+      const { db, remote } = await setup();
+      const first = await oldDevice(remote);
+      await saveSettings(db, LOCAL, settingsInput, deps('new', '2026-12-19T08:00:00.000Z'));
+      // Postavke računa su već zapisane; korisnik u Profilu (još sa starim prikazom) mijenja jedno polje.
+      remote.beforeFetch('schedule_blocks', () => {
+        patchSettings(db, LOCAL, { windDownMinutes: 30 }, deps('new', '2026-12-19T08:00:05.000Z'));
+      });
+
+      await syncOnce(db, remote, ids);
+      await syncOnce(first, remote, ids);
+
+      expect(await getSettings(db, LOCAL)).toMatchObject({ ...tuned, windDownMinutes: 30 });
+      expect(await getSettings(first, LOCAL)).toMatchObject({ ...tuned, windDownMinutes: 30 });
     });
 
     it('vrijedi i kad prvi prolaz pukne prije čitanja postavki', async () => {
