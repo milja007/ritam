@@ -2,12 +2,13 @@
 
 Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu u `docs/PROGRESS-ARCHIVE.md` (sesije ga ne čitaju, osim `grep` za konkretan detalj).
 
-## 2026-12-20 · Sesija 12:43 — tjedna dijagnoza: promjena koja se drži, pošten rekord
-- #1: nema otvorenih zahtjeva (#103 i #104 čekaju pregled), Borninih odgovora ni bug issueja; #83 je Bornin. Expo `latest` i dalje 58.1.4 (pitanje 96).
+## 2026-12-20 · Sesija 15:43 — promjena u Profilu ne prepisuje postavke računa
+- #1: nema otvorenih zahtjeva (#103–#105 čekaju pregled), Borninih odgovora ni bug issueja; #83 je Bornin. Expo `latest` i dalje 58.1.4 (pitanje 96).
 - Plan = napravljeno (bez migracije, paketa i native promjena):
-  1. Prihvaćena promjena tjedna se uspoređivala samo s tjednom prije, pa je drugi tjedan zaredom bez prekršaja pisao „još se ne vidi u brojkama“ → novi ishod „drži“ (HR/EN); bez podataka za to područje dijagnoza ne tvrdi ništa.
-  2. „Novi rekord tjedna/mjeseca/godine“ mogao je donijeti i jedan dobar dan → tekuće razdoblje sada treba isti najmanji broj zaključenih dana kao i ranija.
-- Uočeno, nije mijenjano: bedž „7 dana bez prekršaja“ prekida i dan kad nijedna zabrana ne vrijedi (opisano i u testu; promjena bi bila proizvodna odluka).
+  1. Svaka promjena u Profilu spremala je cijelu kopiju postavki iz memorije. Dok je sync još povlačio povijest (prva prijava), jedan dodir vratio je stare vrijednosti preko povučenih i poslao ih na sve uređaje → mijenja se samo to polje nad stanjem u bazi (`patchSettings`), a povučene postavke prikažu se odmah.
+  2. Polja trackera na Profilu nakon synca su držala stari tekst i nudila „Spremi“ → prate spremljenu vrijednost (`useStoredField`).
+  3. Stanje novca u minusu nije se moglo upisati (tipkovnica bez minusa); iznos kako ga app prikazuje („1.250,00“) bio je odbijen, a „6.5“ kcal čitalo se kao 65.
+- Ostaje: postavke koje su tako već prepisane ne mogu se vratiti; isto polje promijenjeno na dva uređaja i dalje rješava zadnja promjena cijelog retka.
 
 ## 2026-11-21 · Borna: migracije i deploy gotovi (chat)
 - Odgovor na 84 i 77 (Borna, chat 2026-11-21): na Macu primijenjeno svih 7 remote migracija (`db push`, dry-run prije i poslije), deployani `plan-day`, `parse-input`, `write-report`; `ANTHROPIC_API_KEY` postoji. Claude provjerio preko Supabase MCP-a (samo čitanje): remote ima 14 migracija do `20261119030000_income`, sve 3 funkcije `ACTIVE`, verzija 2.
@@ -15,7 +16,7 @@ Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu
 - iOS dev build radi na simulatoru (iPhone 17 Pro): Profil, orb-plamen, rang, teme OK; Zdravlje uključeno. Lokalni `.env` s `EXPO_PUBLIC_FEATURE_AUTH=1` (sync smije biti uključen jer je 84 riješeno).
 - Još na uređaju: magic link, stvarni „Složi mi dan“, san iz Healtha. `expo install --check`: 14 Expo paketa ima noviji SDK 58 patch — zaseban PR.
 
-- Starije sesije (2026-11-28 – 2026-12-20 09:43) su u arhivi. `npm audit fix --force` NE pokretati (vraća Expo na SDK 52).
+- Starije sesije (2026-11-28 – 2026-12-20 12:43) su u arhivi. `npm audit fix --force` NE pokretati (vraća Expo na SDK 52).
 
 
 ## Stanje
