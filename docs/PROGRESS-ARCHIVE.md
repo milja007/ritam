@@ -4,6 +4,13 @@ Puni stari dnevnik, premješten iz `docs/PROGRESS.md` radi uštede konteksta. Au
 
 Najnovije na vrhu. Svaka sesija: datum · korak · što je napravljeno · što je sljedeće · problemi/odluke.
 
+## 2026-12-21 · Sesija 09:43 — noć iz Healtha
+- #1: nema otvorenih zahtjeva ni Borninih odgovora; nema bug issueja; #83 je Bornin. npm `latest` i dalje 58.1.4 (`next` 59.0.5).
+- Plan = napravljeno (bez migracije, paketa i native promjena; HIGH_RISK: ne):
+  1. `healthNight`: kad „spava“ uzorci ne daju noć (kratko drijemanje, ugašen sat), noć daje vrijeme u krevetu umjesto ničega.
+  2. Health Connect sesija s fazama bez ijedne faze sna = vrijeme u krevetu.
+- Plan je zapisan nakon commita (mali popravak) — odstupanje od redoslijeda iz CLAUDE.md.
+
 ## 2026-12-21 · Sesija 06:43 — plan-day prompt
 - #1: nema otvorenih zahtjeva ni Borninih odgovora; nema bug issueja; #83 je Bornin. npm `latest` i dalje 58.1.4 (`next` 59.0.5).
 - Plan = napravljeno (HIGH_RISK zbog `supabase/**`, bez migracije i tajni):

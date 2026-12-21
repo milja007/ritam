@@ -2,12 +2,11 @@
 
 Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu u `docs/PROGRESS-ARCHIVE.md` (sesije ga ne čitaju, osim `grep` za konkretan detalj).
 
-## 2026-12-21 · Sesija 09:43 — noć iz Healtha
-- #1: nema otvorenih zahtjeva ni Borninih odgovora; nema bug issueja; #83 je Bornin. npm `latest` i dalje 58.1.4 (`next` 59.0.5).
-- Plan = napravljeno (bez migracije, paketa i native promjena; HIGH_RISK: ne):
-  1. `healthNight`: kad „spava“ uzorci ne daju noć (kratko drijemanje, ugašen sat), noć daje vrijeme u krevetu umjesto ničega.
-  2. Health Connect sesija s fazama bez ijedne faze sna = vrijeme u krevetu.
-- Plan je zapisan nakon commita (mali popravak) — odstupanje od redoslijeda iz CLAUDE.md.
+## 2026-12-21 · Sesija 15:43 — expo-widgets patch
+- #1: nema otvorenih zahtjeva ni Borninih odgovora (Codex odobrio #107–#110); nema bug issueja; #83 je Bornin. npm `latest` i dalje 58.1.4 (`next` 59.0.5).
+- Plan (HIGH_RISK zbog `package.json`/lock; bez migracije, tajni i native koda):
+  1. `expo-widgets` raspon `~58.0.33` → `~58.0.34` prema `expo/bundledNativeModules.json` (lock je već bio na 58.0.34). Provjera offline umjesto `expo install --check` (api.expo.dev blokiran iz oblaka): jedini paket koji odstupa od SDK 58.1.4.
+  2. `npx expo install` je sam dodao `expo-widgets` u `plugins` — vraćeno, jer ga već uključuje `./plugins/with-ritam-widgets`.
 
 ## 2026-11-21 · Borna: migracije i deploy gotovi (chat)
 - Odgovor na 84 i 77 (Borna, chat 2026-11-21): na Macu primijenjeno svih 7 remote migracija (`db push`, dry-run prije i poslije), deployani `plan-day`, `parse-input`, `write-report`; `ANTHROPIC_API_KEY` postoji. Claude provjerio preko Supabase MCP-a (samo čitanje): remote ima 14 migracija do `20261119030000_income`, sve 3 funkcije `ACTIVE`, verzija 2.
@@ -15,7 +14,7 @@ Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu
 - iOS dev build radi na simulatoru (iPhone 17 Pro): Profil, orb-plamen, rang, teme OK; Zdravlje uključeno. Lokalni `.env` s `EXPO_PUBLIC_FEATURE_AUTH=1` (sync smije biti uključen jer je 84 riješeno).
 - Još na uređaju: magic link, stvarni „Složi mi dan“, san iz Healtha. `expo install --check`: 14 Expo paketa ima noviji SDK 58 patch — zaseban PR.
 
-- Starije sesije (2026-11-28 – 2026-12-20 21:43) su u arhivi. `npm audit fix --force` NE pokretati (vraća Expo na SDK 52).
+- Starije sesije (2026-11-28 – 2026-12-21 09:43) su u arhivi. `npm audit fix --force` NE pokretati (vraća Expo na SDK 52).
 
 
 ## Stanje
