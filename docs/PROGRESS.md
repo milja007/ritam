@@ -2,11 +2,12 @@
 
 Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu u `docs/PROGRESS-ARCHIVE.md` (sesije ga ne čitaju, osim `grep` za konkretan detalj).
 
-## 2026-12-21 · Sesija 06:43 — plan-day prompt
+## 2026-12-21 · Sesija 09:43 — noć iz Healtha
 - #1: nema otvorenih zahtjeva ni Borninih odgovora; nema bug issueja; #83 je Bornin. npm `latest` i dalje 58.1.4 (`next` 59.0.5).
-- Plan = napravljeno (HIGH_RISK zbog `supabase/**`, bez migracije i tajni):
-  1. Sistemski prompt `plan-day` premješten u `_shared/plan-logic.ts` (`planSystemPrompt`) s testom; pravila numerirana 1–5 (prije 1, 2, 5, 3, 4), ispravljeni „Dobijevaš“/„doručernje“ (i u `parse-input`).
-- Na uređaju vrijedi tek nakon ponovnog deploya `plan-day` i `parse-input` (Borna, kad stigne; ne blokira).
+- Plan = napravljeno (bez migracije, paketa i native promjena; HIGH_RISK: ne):
+  1. `healthNight`: kad „spava“ uzorci ne daju noć (kratko drijemanje, ugašen sat), noć daje vrijeme u krevetu umjesto ničega.
+  2. Health Connect sesija s fazama bez ijedne faze sna = vrijeme u krevetu.
+- Plan je zapisan nakon commita (mali popravak) — odstupanje od redoslijeda iz CLAUDE.md.
 
 ## 2026-11-21 · Borna: migracije i deploy gotovi (chat)
 - Odgovor na 84 i 77 (Borna, chat 2026-11-21): na Macu primijenjeno svih 7 remote migracija (`db push`, dry-run prije i poslije), deployani `plan-day`, `parse-input`, `write-report`; `ANTHROPIC_API_KEY` postoji. Claude provjerio preko Supabase MCP-a (samo čitanje): remote ima 14 migracija do `20261119030000_income`, sve 3 funkcije `ACTIVE`, verzija 2.

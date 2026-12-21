@@ -4,6 +4,12 @@ Puni stari dnevnik, premješten iz `docs/PROGRESS.md` radi uštede konteksta. Au
 
 Najnovije na vrhu. Svaka sesija: datum · korak · što je napravljeno · što je sljedeće · problemi/odluke.
 
+## 2026-12-21 · Sesija 06:43 — plan-day prompt
+- #1: nema otvorenih zahtjeva ni Borninih odgovora; nema bug issueja; #83 je Bornin. npm `latest` i dalje 58.1.4 (`next` 59.0.5).
+- Plan = napravljeno (HIGH_RISK zbog `supabase/**`, bez migracije i tajni):
+  1. Sistemski prompt `plan-day` premješten u `_shared/plan-logic.ts` (`planSystemPrompt`) s testom; pravila numerirana 1–5 (prije 1, 2, 5, 3, 4), ispravljeni „Dobijevaš“/„doručernje“ (i u `parse-input`).
+- Na uređaju vrijedi tek nakon ponovnog deploya `plan-day` i `parse-input` (Borna, kad stigne; ne blokira).
+
 ## 2026-12-20 · Sesija 21:43 — promjena bez promjene ne pregazi drugi uređaj
 - #1: nema otvorenih zahtjeva ni Borninih odgovora; nema bug issueja; #83 je Bornin. `expo install --check` ne radi iz oblaka (api.expo.dev blokiran), npm `latest` i dalje 58.1.4.
 - Plan = napravljeno (bez migracije, paketa i native promjena; HIGH_RISK zbog `src/db/**`):
