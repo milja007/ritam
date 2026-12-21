@@ -32,6 +32,7 @@ import {
   parsePlanDayRequest,
   planAnswerLines,
   planContextLines,
+  planSystemPrompt,
   type PlanDayRequest,
   type PlanDayResponse,
 } from '../_shared/plan-logic.ts';
@@ -82,7 +83,7 @@ Deno.serve(async (req: Request) => {
 // ---------------------------------------------------------------------------
 
 async function buildPlanWithLLM(req: PlanDayRequest, provider: LLMProvider): Promise<PlanDayResponse> {
-  const system = buildSystemPrompt(req);
+  const system = planSystemPrompt(req);
   const userMessage = buildUserMessage(req);
 
   const result = await provider.complete(
@@ -92,37 +93,6 @@ async function buildPlanWithLLM(req: PlanDayRequest, provider: LLMProvider): Pro
 
   // Raspored koji krši ograničenja (izvan prozora, preklapanje, pomaknut fiksni) → lokalni.
   return acceptModelPlan(result.content, req) ?? buildFallbackPlan(req);
-}
-
-function buildSystemPrompt(req: PlanDayRequest): string {
-  const prefs = req.preferences;
-  const focusBlock = prefs?.focusBlockMinutes ?? 90;
-  const breakTime = prefs?.breakMinutes ?? 15;
-
-  return `\
-Ti si pametan osobni planer. Dobijevaš korisnikove prioritete i slobodne prozore za ${req.date}.
-
-Složi raspored koji:
-1. Smješta sve prioritete unutar slobodnih prozora
-2. Respektira fiksne početke (fixedStart) bez premještanja — fiksni blok ima "kind":"fixed" i točno taj naslov i početak
-5. Svaki blok koji nije fiksni mora biti unutar jednog slobodnog prozora; blokovi se ne preklapaju
-3. Koristi fokus-blokove od ${focusBlock} min s pauzama od ${breakTime} min između
-4. Postavlja zahtjevne zadatke u jutarnje/doručernje prozore (bolja koncentracija)
-
-Vrati SAMO JSON objekt (bez markdowna):
-{
-  "schedule": [{"title":"...","start":"HH:MM","end":"HH:MM","kind":"suggestion"}],
-  "questions": ["Pitanje za korisnika ako nešto nije jasno (maks 3)"],
-  "summary": "Kratki sažetak plana (1-2 rečenice)"
-}
-
-Ako dobiješ ciljeve, tjedne zadatke ili zabrane: ciljevi su kontekst za sažetak i redoslijed; tjedni zadatak smjesti samo ako stane uz prioritete (prioriteti imaju prednost), u njegovo doba dana i prije roka; ništa u planu ne smije kršiti zabranu.
-
-Ako dobiješ odgovore korisnika na svoja ranija pitanja, složi raspored prema njima i ne postavljaj ista pitanja ponovo.
-
-Ako ne možeš smjestiti sve prioritete, napiši pitanje. Ako su slobodni prozori prazni, traži ih pitanjem.
-Sažetak i pitanja piši na ${req.locale === 'en' ? 'engleskom' : 'hrvatskom'} jeziku.
-`.trim();
 }
 
 function buildUserMessage(req: PlanDayRequest): string {

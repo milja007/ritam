@@ -289,6 +289,44 @@ const PERIOD_TEXT = {
   en: { week: 'week', month: 'month', year: 'year' },
 } as const;
 
+/** Zadani fokus-blok i pauza kad zahtjev nema preferencije. */
+export const DEFAULT_FOCUS_BLOCK_MINUTES = 90;
+export const DEFAULT_BREAK_MINUTES = 15;
+
+/**
+ * Sistemski prompt za `plan-day`. Pravila su numerirana redom (prije 1, 2, 5, 3, 4), fiksni blok
+ * mora zadržati naslov i početak jer ga `acceptModelPlan` tako prepoznaje.
+ */
+export function planSystemPrompt(req: Pick<PlanDayRequest, 'date' | 'locale' | 'preferences'>): string {
+  const focusBlock = req.preferences?.focusBlockMinutes ?? DEFAULT_FOCUS_BLOCK_MINUTES;
+  const breakTime = req.preferences?.breakMinutes ?? DEFAULT_BREAK_MINUTES;
+  const language = req.locale === 'en' ? 'engleskom' : 'hrvatskom';
+  return [
+    `Ti si pametan osobni planer. Dobivaš korisnikove prioritete i slobodne prozore za ${req.date}.`,
+    '',
+    'Složi raspored koji:',
+    '1. Smješta sve prioritete unutar slobodnih prozora.',
+    '2. Poštuje fiksne početke (fixedStart) bez premještanja — fiksni blok ima "kind":"fixed" i točno taj naslov i početak.',
+    '3. Svaki blok koji nije fiksni stavlja unutar jednog slobodnog prozora; blokovi se ne preklapaju.',
+    `4. Koristi fokus-blokove od ${focusBlock} min s pauzama od ${breakTime} min između.`,
+    '5. Zahtjevne zadatke stavlja u jutarnje i prijepodnevne prozore (bolja koncentracija).',
+    '',
+    'Vrati SAMO JSON objekt (bez markdowna):',
+    '{',
+    '  "schedule": [{"title":"...","start":"HH:MM","end":"HH:MM","kind":"suggestion"}],',
+    '  "questions": ["Pitanje za korisnika ako nešto nije jasno (najviše 3)"],',
+    '  "summary": "Kratki sažetak plana (1–2 rečenice)"',
+    '}',
+    '',
+    'Ako dobiješ ciljeve, tjedne zadatke ili zabrane: ciljevi su kontekst za sažetak i redoslijed; tjedni zadatak smjesti samo ako stane uz prioritete (prioriteti imaju prednost), u njegovo doba dana i prije roka; ništa u planu ne smije kršiti zabranu.',
+    '',
+    'Ako dobiješ odgovore korisnika na svoja ranija pitanja, složi raspored prema njima i ne postavljaj ista pitanja ponovo.',
+    '',
+    'Ako ne možeš smjestiti sve prioritete, napiši pitanje. Ako su slobodni prozori prazni, traži ih pitanjem.',
+    `Sažetak i pitanja piši na ${language} jeziku.`,
+  ].join('\n');
+}
+
 /**
  * Retci konteksta za poruku modelu (korak 26). Prazan kontekst → prazan niz (prompt isti kao
  * prije). Tekst je na jeziku zahtjeva, kao sažetak i pitanja.
