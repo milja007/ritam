@@ -100,7 +100,7 @@ Deno.serve(async (req: Request) => {
 // ---------------------------------------------------------------------------
 
 const SYSTEM_PROMPT_HR = `\
-Ti si precizni ekstraktor rasporeda. Dobijevaš neformalan tekst na hrvatskom ili engleskom.
+Ti si precizni ekstraktor rasporeda. Dobivaš neformalan tekst na hrvatskom ili engleskom.
 Izvuci sve aktivnosti i za svaku vrati JSON objekt s poljima:
   - title: string (naziv aktivnosti, kratak i jasan)
   - start: string | null ("HH:MM" u 24-satnom formatu, null ako nije navedeno)

@@ -12,6 +12,7 @@ import {
   parsePlanDayRequest,
   planAnswerLines,
   planContextLines,
+  planSystemPrompt,
   type DayPriority,
   type PlanDayRequest,
 } from '../../../supabase/functions/_shared/plan-logic';
@@ -293,5 +294,34 @@ describe('odgovori na pitanja modela (korak 22)', () => {
     const en = planAnswerLines(answers, 'en').join('\n');
     expect(en).toContain("The user's answers");
     expect(en).toContain('- Q: Koliko traje kemija?\n  A: Sat i pol, poslije ručka');
+  });
+});
+
+describe('planSystemPrompt', () => {
+  const base = { date: '2026-12-22', locale: 'hr' as const, preferences: null };
+
+  it('numerira pravila redom 1–5', () => {
+    const numbers = planSystemPrompt(base)
+      .split('\n')
+      .flatMap((line) => /^(\d)\. /.exec(line)?.[1] ?? []);
+    expect(numbers).toEqual(['1', '2', '3', '4', '5']);
+  });
+
+  it('nosi datum, zadani fokus-blok i jezik sažetka', () => {
+    const prompt = planSystemPrompt(base);
+    expect(prompt).toContain('za 2026-12-22.');
+    expect(prompt).toContain('fokus-blokove od 90 min s pauzama od 15 min');
+    expect(prompt).toContain('na hrvatskom jeziku');
+    expect(prompt).not.toMatch(/Dobijev|doručern/);
+  });
+
+  it('koristi preferencije i engleski kad su zadani', () => {
+    const prompt = planSystemPrompt({
+      ...base,
+      locale: 'en',
+      preferences: { morningEnergy: 'high', afternoonEnergy: 'low', eveningEnergy: 'low', focusBlockMinutes: 50, breakMinutes: 10 },
+    });
+    expect(prompt).toContain('fokus-blokove od 50 min s pauzama od 10 min');
+    expect(prompt).toContain('na engleskom jeziku');
   });
 });
