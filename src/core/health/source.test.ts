@@ -83,6 +83,27 @@ describe('sleepSamplesFromHealthConnect', () => {
     const night = healthNight(samples, '2026-11-19');
     expect(night?.minutes).toBe(180);
   });
+
+  it('treats a staged session without any sleep stage as time in bed', () => {
+    const at = (day: number, hour: number, minute = 0) => new Date(2026, 10, day, hour, minute).toISOString();
+    const samples = sleepSamplesFromHealthConnect([
+      {
+        startTime: at(18, 23),
+        endTime: at(19, 7),
+        stages: [
+          { startTime: at(18, 23), endTime: at(19, 7), stage: 0 },
+          { startTime: at(19, 7), endTime: at(19, 7, 10), stage: 3 },
+        ],
+      },
+    ]);
+    expect(samples.map((s) => s.stage)).toEqual(['inBed']);
+    expect(healthNight(samples, '2026-11-19')).toEqual({
+      sleepStart: '23:00',
+      wakeTime: '07:00',
+      minutes: 480,
+      basis: 'inBed',
+    });
+  });
 });
 
 describe('query ranges', () => {

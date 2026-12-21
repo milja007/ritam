@@ -12,6 +12,22 @@ function sleep(stage: SleepSample['stage'], from: Date, to: Date): SleepSample {
 }
 
 describe('healthNight', () => {
+  it('kad spavanje daje samo kratko drijemanje, noć je vrijeme u krevetu', () => {
+    const night = healthNight(
+      [sleep('asleep', at(18, 19, 0), at(18, 19, 40)), sleep('inBed', at(18, 23, 0), at(19, 7, 0))],
+      '2026-11-19',
+    );
+    expect(night).toEqual({ sleepStart: '23:00', wakeTime: '07:00', minutes: 480, basis: 'inBed' });
+  });
+
+  it('kratko spavanje uz kratko vrijeme u krevetu i dalje nije noć', () => {
+    const night = healthNight(
+      [sleep('asleep', at(18, 23, 0), at(18, 23, 30)), sleep('inBed', at(18, 22, 50), at(18, 23, 40))],
+      '2026-11-19',
+    );
+    expect(night).toBeNull();
+  });
+
   it('spaja faze sna s kratkim buđenjem u jednu noć; prekid se ne broji', () => {
     const night = healthNight(
       [
