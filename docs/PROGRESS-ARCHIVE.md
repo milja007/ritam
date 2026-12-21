@@ -4,6 +4,14 @@ Puni stari dnevnik, premješten iz `docs/PROGRESS.md` radi uštede konteksta. Au
 
 Najnovije na vrhu. Svaka sesija: datum · korak · što je napravljeno · što je sljedeće · problemi/odluke.
 
+## 2026-12-20 · Sesija 21:43 — promjena bez promjene ne pregazi drugi uređaj
+- #1: nema otvorenih zahtjeva ni Borninih odgovora; nema bug issueja; #83 je Bornin. `expo install --check` ne radi iz oblaka (api.expo.dev blokiran), npm `latest` i dalje 58.1.4.
+- Plan = napravljeno (bez migracije, paketa i native promjena; HIGH_RISK zbog `src/db/**`):
+  1. `setBlockStatus` s istim statusom (dvostruki dodir, „Gotovo“ na obavijesti za već odrađeno) i `setBlockNote` s istom bilješkom ne pišu blok — prije je noviji `updatedAt` pri syncu pregazio promjenu s drugog uređaja.
+  2. `syncBlockTaskXp` zadržava postojeći ispravan XP (isti iznos i dan): ponovljen večernji upit više ne briše i ne upisuje iznova XP svih odrađenih aktivnosti.
+  3. Quest: Spremi bez izmjena, već označena etapa ili isto stanje ne pišu ništa (kao ciljevi i zadaci).
+- Plan je zapisan nakon prvog commita (mala skupina popravaka) — odstupanje od redoslijeda iz CLAUDE.md.
+
 ## 2026-12-20 · Sesija 18:43 — tipkani unos razumije trajanje i vrijeme kako se govore
 - #1: nema otvorenih zahtjeva (Codex odobrio #103–#106), Borninih odgovora ni bug issueja; #83 je Bornin. Expo `latest` i dalje 58.1.4 (pitanje 96).
 - Plan = napravljeno (bez migracije, paketa i native promjena; nova čista logika `src/core/schedule/spoken-time.ts`):
