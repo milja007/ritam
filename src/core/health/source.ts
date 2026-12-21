@@ -65,7 +65,8 @@ export interface HealthConnectSleepSession {
 
 /**
  * Sesija bez faza (samo „spavao od–do“, npr. ručni unos u Health Connectu) cijela je san.
- * Sesija s fazama daje samo faze — tako se buđenja usred noći ne broje kao san.
+ * Sesija s fazama daje samo faze — tako se buđenja usred noći ne broje kao san. Ako među
+ * fazama nema sna, cijela sesija je vrijeme u krevetu.
  */
 export function sleepSamplesFromHealthConnect(sessions: readonly HealthConnectSleepSession[]): SleepSample[] {
   return sessions.flatMap((session) => {
@@ -73,10 +74,15 @@ export function sleepSamplesFromHealthConnect(sessions: readonly HealthConnectSl
     if (stages.length === 0) {
       return [{ start: new Date(session.startTime), end: new Date(session.endTime), stage: 'asleep' as const }];
     }
-    return stages.flatMap((part) => {
+    const samples = stages.flatMap((part) => {
       const stage = sleepStageFromHealthConnect(part.stage);
       return stage ? [{ start: new Date(part.startTime), end: new Date(part.endTime), stage }] : [];
     });
+    // Faze bez ijedne faze sna (samo „nepoznato“ / budan / izvan kreveta): sesija je barem
+    // vrijeme u krevetu, da noć ne nestane.
+    return samples.some((sample) => sample.stage === 'asleep')
+      ? samples
+      : [...samples, { start: new Date(session.startTime), end: new Date(session.endTime), stage: 'inBed' as const }];
   });
 }
 

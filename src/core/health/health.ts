@@ -87,8 +87,8 @@ function mergeSpans(spans: Span[], gapMs: number): Block[] {
 
 /**
  * Noć koja završava buđenjem dana `wakeDate` ("YYYY-MM-DD"): najdulji blok sna u prozoru
- * 18:00 prethodnog dana – 14:00 tog dana, čije je buđenje tog dana. Bez „spava“ uzoraka
- * (npr. samo sat ili ručni unos u krevetu) koristi vrijeme u krevetu. `null` ako noći nema.
+ * 18:00 prethodnog dana – 14:00 tog dana, čije je buđenje tog dana. Kad „spava“ uzorci ne daju
+ * noć (nema ih ili su samo kratki), koristi vrijeme u krevetu. `null` ako noći nema.
  */
 export function healthNight(samples: readonly SleepSample[], wakeDate: string): HealthNight | null {
   const parts = parseDate(wakeDate);
@@ -107,17 +107,20 @@ export function healthNight(samples: readonly SleepSample[], wakeDate: string): 
       return end > start ? [{ start, end }] : [];
     });
 
-  const asleep = clipped('asleep');
-  const basis: HealthNight['basis'] = asleep.length > 0 ? 'asleep' : 'inBed';
-  const spans = basis === 'asleep' ? asleep : clipped('inBed');
+  const nightFrom = (spans: Span[]): Block | null => {
+    let best: Block | null = null;
+    for (const block of mergeSpans(spans, NIGHT_MERGE_GAP_MINUTES * MINUTE_MS)) {
+      if (block.end < midnight || block.slept < NIGHT_MIN_MINUTES * MINUTE_MS) continue;
+      if (!best || block.slept > best.slept) best = block;
+    }
+    return best;
+  };
 
-  const candidates = mergeSpans(spans, NIGHT_MERGE_GAP_MINUTES * MINUTE_MS).filter(
-    (block) => block.end >= midnight && block.slept >= NIGHT_MIN_MINUTES * MINUTE_MS,
-  );
-  let best: Block | null = null;
-  for (const block of candidates) {
-    if (!best || block.slept > best.slept) best = block;
-  }
+  // Spavanje ima prednost; kad iz njega nema noći (npr. sat je zabilježio samo kratko drijemanje
+  // ili se ugasio), noć daje vrijeme u krevetu (raspored spavanja na mobitelu, ručni unos).
+  const asleepNight = nightFrom(clipped('asleep'));
+  const basis: HealthNight['basis'] = asleepNight ? 'asleep' : 'inBed';
+  const best = asleepNight ?? nightFrom(clipped('inBed'));
   if (!best) return null;
 
   return {
