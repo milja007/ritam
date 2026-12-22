@@ -4,6 +4,12 @@ Puni stari dnevnik, premješten iz `docs/PROGRESS.md` radi uštede konteksta. Au
 
 Najnovije na vrhu. Svaka sesija: datum · korak · što je napravljeno · što je sljedeće · problemi/odluke.
 
+## 2026-12-21 · Sesija 15:43 — expo-widgets patch
+- #1: nema otvorenih zahtjeva ni Borninih odgovora (Codex odobrio #107–#110); nema bug issueja; #83 je Bornin. npm `latest` i dalje 58.1.4 (`next` 59.0.5).
+- Plan (HIGH_RISK zbog `package.json`/lock; bez migracije, tajni i native koda):
+  1. `expo-widgets` raspon `~58.0.33` → `~58.0.34` prema `expo/bundledNativeModules.json` (lock je već bio na 58.0.34). Provjera offline umjesto `expo install --check` (api.expo.dev blokiran iz oblaka): jedini paket koji odstupa od SDK 58.1.4.
+  2. `npx expo install` je sam dodao `expo-widgets` u `plugins` — vraćeno, jer ga već uključuje `./plugins/with-ritam-widgets`.
+
 ## 2026-12-21 · Sesija 09:43 — noć iz Healtha
 - #1: nema otvorenih zahtjeva ni Borninih odgovora; nema bug issueja; #83 je Bornin. npm `latest` i dalje 58.1.4 (`next` 59.0.5).
 - Plan = napravljeno (bez migracije, paketa i native promjena; HIGH_RISK: ne):

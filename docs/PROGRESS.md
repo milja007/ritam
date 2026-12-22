@@ -2,11 +2,12 @@
 
 Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu u `docs/PROGRESS-ARCHIVE.md` (sesije ga ne čitaju, osim `grep` za konkretan detalj).
 
-## 2026-12-21 · Sesija 15:43 — expo-widgets patch
-- #1: nema otvorenih zahtjeva ni Borninih odgovora (Codex odobrio #107–#110); nema bug issueja; #83 je Bornin. npm `latest` i dalje 58.1.4 (`next` 59.0.5).
-- Plan (HIGH_RISK zbog `package.json`/lock; bez migracije, tajni i native koda):
-  1. `expo-widgets` raspon `~58.0.33` → `~58.0.34` prema `expo/bundledNativeModules.json` (lock je već bio na 58.0.34). Provjera offline umjesto `expo install --check` (api.expo.dev blokiran iz oblaka): jedini paket koji odstupa od SDK 58.1.4.
-  2. `npx expo install` je sam dodao `expo-widgets` u `plugins` — vraćeno, jer ga već uključuje `./plugins/with-ritam-widgets`.
+## 2026-12-22 · Sesija 21:43 — Expo SDK 58.1.5 patch
+- #1: nema otvorenih zahtjeva ni Borninih odgovora (Codex odobrio #107–#111); nema bug issueja; #83 je Bornin. npm `latest` = 58.1.5 (`next` 59.0.6).
+- Plan (HIGH_RISK zbog `package.json`/lock; bez migracije, tajni i app koda):
+  1. `EXPO_OFFLINE=1 npx expo install expo@~58.1.5` + 9 paketa prema `bundledNativeModules.json` iz 58.1.5 (`@expo/ui`, `expo-background-task`, `-linking`, `-router`, `-splash-screen`, `-sqlite`, `-task-manager`, `-widgets`, `jest-expo`) — sve patch razina.
+  2. Vraćeno što je alat sam promijenio: `expo-widgets` u `app.json` plugins (već ga uključuje `./plugins/with-ritam-widgets`) i `jest-expo` premješten u `dependencies` (ostaje u `devDependencies`).
+  3. Kontrole: tsc, lint, 1648 testova, `expo export` android + ios. `expo-doctor`: 2 provjere padaju samo zbog blokiranog api.expo.dev/reactnative.directory (alat, ne projekt). Treba novi dev build (native patchevi).
 
 ## 2026-11-21 · Borna: migracije i deploy gotovi (chat)
 - Odgovor na 84 i 77 (Borna, chat 2026-11-21): na Macu primijenjeno svih 7 remote migracija (`db push`, dry-run prije i poslije), deployani `plan-day`, `parse-input`, `write-report`; `ANTHROPIC_API_KEY` postoji. Claude provjerio preko Supabase MCP-a (samo čitanje): remote ima 14 migracija do `20261119030000_income`, sve 3 funkcije `ACTIVE`, verzija 2.
@@ -14,7 +15,7 @@ Kratko, samo aktualno stanje (cilj ≤ 5 KB). Najnovije na vrhu. Stari unosi idu
 - iOS dev build radi na simulatoru (iPhone 17 Pro): Profil, orb-plamen, rang, teme OK; Zdravlje uključeno. Lokalni `.env` s `EXPO_PUBLIC_FEATURE_AUTH=1` (sync smije biti uključen jer je 84 riješeno).
 - Još na uređaju: magic link, stvarni „Složi mi dan“, san iz Healtha. `expo install --check`: 14 Expo paketa ima noviji SDK 58 patch — zaseban PR.
 
-- Starije sesije (2026-11-28 – 2026-12-21 09:43) su u arhivi. `npm audit fix --force` NE pokretati (vraća Expo na SDK 52).
+- Starije sesije (2026-11-28 – 2026-12-21 15:43) su u arhivi. `npm audit fix --force` NE pokretati (vraća Expo na SDK 52).
 
 
 ## Stanje
